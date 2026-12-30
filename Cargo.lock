@@ -167,7 +167,7 @@ checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
 name = "bench"
-version = "1.0.0"
+version = "1.0.1-rc.1"
 dependencies = [
  "anyhow",
  "base64",
@@ -300,7 +300,7 @@ dependencies = [
 
 [[package]]
 name = "clinkstone"
-version = "1.0.0"
+version = "1.0.1-rc.1"
 dependencies = [
  "base64",
  "clinkstone-js",
@@ -335,7 +335,7 @@ dependencies = [
 
 [[package]]
 name = "clinkstone-js"
-version = "1.0.0"
+version = "1.0.1-rc.1"
 dependencies = [
  "libc",
  "rquickjs",
@@ -847,7 +847,7 @@ dependencies = [
 
 [[package]]
 name = "fake-discord"
-version = "1.0.0"
+version = "1.0.1-rc.1"
 dependencies = [
  "aes-gcm 0.10.3",
  "anyhow",
@@ -1578,7 +1578,7 @@ dependencies = [
 
 [[package]]
 name = "media"
-version = "1.0.0"
+version = "1.0.1-rc.1"
 dependencies = [
  "nanomp3",
  "ruaac",
@@ -1892,7 +1892,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "player"
-version = "1.0.0"
+version = "1.0.1-rc.1"
 dependencies = [
  "media",
  "opus",
@@ -2511,7 +2511,7 @@ dependencies = [
 
 [[package]]
 name = "sources"
-version = "1.0.0"
+version = "1.0.1-rc.1"
 dependencies = [
  "async-compression",
  "base64ct",
@@ -2790,7 +2790,7 @@ checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
 name = "track"
-version = "1.0.0"
+version = "1.0.1-rc.1"
 dependencies = [
  "base64",
 ]
@@ -2896,7 +2896,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "voice"
-version = "1.0.0"
+version = "1.0.1-rc.1"
 dependencies = [
  "aes-gcm 0.10.3",
  "anyhow",
