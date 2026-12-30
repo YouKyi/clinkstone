@@ -2,7 +2,9 @@
 server.port: 2333
 lavalink:
   plugins:
-    - dependency: "dev.lavalink.youtube:youtube-plugin:1.18.2"
+    # The commit described in docs/inventory/50-youtube.md: YouTube refuses the iOS profile of version 1.18.2.
+    - dependency: "dev.lavalink.youtube:youtube-plugin:7e11ffa8e378047f92cf6f61306be769d3bddb80"
+      snapshot: true
   server:
     localRoot: /samples
     sources: {youtube: false, soundcloud: true, bandcamp: true, twitch: true, vimeo: true, nico: true, http: true, local: true, radio: true}

@@ -32,7 +32,7 @@ tools/dev status 30               # players, measures of the last 30 seconds, ev
 tools/dev logs warn youtube       # last lines from this level, with this text
 tools/dev api GET /v4/stats
 tools/dev api PATCH '{player}' '{"volume": 50}'
-tools/dev on both                 # with --lavalink
+tools/dev on both                 # with --lavalink, the music goes on where it was
 tools/dev compare '{player}'      # what differs between the two answers
 ```
 

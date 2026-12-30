@@ -25,7 +25,7 @@ const HELP = [
     ["seek <seconds>", "Moves in the track"],
     ["volume <0-1000>", "Sets the volume, 100 is neutral"],
     [`filter <${Object.keys(FILTERS).join("|")}>`, "Applies one filter"],
-    ["on <clinkstone|lavalink|both>", "Chooses the server that receives the commands"],
+    ["on <clinkstone|lavalink|both>", "Chooses the server that receives the commands, the music follows"],
     ["api <METHOD> <path> [json]", "Sends a raw request, {player} stands for the path of the player"],
     ["compare <path>", "Sends the same GET to both servers and lists what differs"],
     ["status [seconds]", "Players, measures of the last seconds (60) and last events"],
@@ -89,6 +89,39 @@ async function search(source, query) {
     if (loadType === "error") refuse(data.message + (data.reason ? ` Reason: ${data.reason}.` : ""))
     return { track: [data], search: data, playlist: data?.tracks }[loadType] ?? []
 }
+let moving = false
+/** The music goes on where it was, with its volume, filters and pause. A server that is down must not prevent leaving it. */
+async function move(q) {
+    const old = chosen(), [from] = old
+    const player = from.joined ? (await from.rest("GET", from.player(guild)).catch(() => null))?.body : null
+    target = q
+    const now = chosen()
+    for (const node of old) if (!now.includes(node) && node.joined) {
+        await node.rest("DELETE", node.player(guild)).catch(() => {})
+        node.joined = null
+    }
+    if (discord) { voice = null; discord.rejoin() }
+    if (!player?.state) return `Commands go to ${q}.`
+    const { track, volume, paused, filters, state: { position } } = player
+    const body = { volume, paused, filters, ...(track && { track: { encoded: track.encoded } }), ...(track?.info.isSeekable && { position }) }
+    try {
+        for (const node of now) if (!old.includes(node)) {
+            // The bot leaves the channel and comes back: its new voice joins by itself.
+            if (discord) for (let i = 0; i < 50 && !node.joined; i++) await sleep(200)
+            await join(node)
+            await patch(node, body).catch(async e => {
+                // Lavalink has no radio directory, but it can play the address of the station.
+                const same = track?.info.isStream && await node.rest("GET", `/v4/loadtracks?identifier=${encodeURIComponent(track.info.uri)}`)
+                if (same?.body?.loadType !== "track") throw e
+                await patch(node, { ...body, track: { encoded: same.body.data.encoded } })
+            })
+        }
+    } catch (e) {
+        if (!(e instanceof Refused)) throw e
+        return `Commands go to ${q}, without the music. ${e.message}`
+    }
+    return track ? `Commands go to ${q}. ${track.info.title} goes on${track.info.isSeekable ? ` at ${clock(position)}` : ""}.` : `Commands go to ${q}.`
+}
 async function start(encoded) {
     const all = chosen()
     for (const node of all) await join(node)
@@ -136,14 +169,10 @@ const COMMANDS = {
         if (q !== "both" && !nodes.has(q)) refuse(q === "lavalink" ? "Start the real Lavalink with: tools/dev up --lavalink" : "clinkstone, lavalink or both is expected.")
         if (q === "both" && nodes.size < 2) refuse("Start the real Lavalink with: tools/dev up --lavalink")
         if (discord && q === "both") refuse("One bot has one voice: choose clinkstone or lavalink.")
-        if (discord && q !== target) {
-            const old = nodes.get(target)
-            if (old.joined) await old.rest("DELETE", old.player(guild))
-            old.joined = voice = null
-            discord.rejoin()
-        }
-        target = q
-        return `Commands go to ${q}.`
+        if (q === target) return `Commands already go to ${q}.`
+        if (moving) refuse("Already changing server, wait a moment.")
+        moving = true
+        try { return await move(q) } finally { moving = false }
     },
     async api(q) {
         const [, method, path, json] = /^(\S+)\s+(\S+)\s*([^]*)$/.exec(q) ?? refuse("Example: api GET /v4/info")

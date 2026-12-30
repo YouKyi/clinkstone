@@ -38,7 +38,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^(?:crates\\/bench\\/assembly|dev\\/application\\.yml)$/"
+        "/^crates\\/bench\\/assembly$/"
       ],
       "matchStrings": [
         "youtube-plugin[-:](?<currentValue>\\d+\\.\\d+\\.\\d+)"
