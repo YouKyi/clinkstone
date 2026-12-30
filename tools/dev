@@ -28,6 +28,7 @@ up)
         export LVRS_DEV_DISCORD
         if [ -z "$LVRS_DEV_DISCORD" ]; then echo "Write the token of a test bot in dev/.env, after DISCORD_TOKEN=" >&2; exit 1; fi
     fi
+    mkdir -p dev/config
     docker volume create lvrs-target >/dev/null
     build
     # shellcheck disable=SC2086  # a list of services
@@ -37,6 +38,15 @@ up)
 restart)
     build
     compose up -d --wait --no-deps --force-recreate clinkstone ;;
+plugin)
+    file=$(printf %s "${2:?a crate of plugins/ is expected}" | tr - _).wasm
+    tools/build-sources "$2"
+    # One module at a time: a renamed one would stay next to its new version and stop the server. The settings are those of the server.
+    compose run --rm --no-deps -T --user 0 -v "$PWD/target/sources:/new:ro" -v plugins:/install clinkstone sh -ec '
+        /target/release/clinkstone plugin check "/new/$1" ${2:+"$2"}
+        rm -f /install/*.wasm
+        install -m 644 "/new/$1" /install/' sh "$file" "${3-}"
+    compose up -d --wait --no-deps --force-recreate clinkstone ;;
 down) compose down --volumes ;;
 follow) shift; compose logs -f --tail 100 "${@:-clinkstone}" ;;
 test) docker run --rm --name lvrs-dev-test --init --network none --read-only --cap-drop ALL --user node -v "$PWD/dev/dashboard:/app:ro" -w /app "$node" node --test --test-timeout 20000 test.mjs ;;
@@ -44,11 +54,12 @@ test) docker run --rm --name lvrs-dev-test --init --network none --read-only --c
     cat <<'HELP'
 tools/dev up [--lavalink] [--discord]   builds and starts the stack, with the real Lavalink, with a real bot
 tools/dev restart                        rebuilds and restarts the server only
+tools/dev plugin <crate> [identifier]    builds a module of plugins/, checks it, loads it alone in the server
 tools/dev follow [service]               follows the raw logs
 tools/dev test                           checks the dashboard code
 tools/dev down                           removes the stack
 tools/dev help                           lists the other commands: play, status, logs, compare…
 HELP
     ;;
-*) compose exec -T dashboard node cli.mjs "$@" ;;
+*) compose exec -T dashboard node cli.mjs "$@" </dev/null ;;
 esac

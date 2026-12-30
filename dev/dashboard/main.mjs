@@ -61,6 +61,8 @@ class Refused extends Error {}
 const refuse = text => { throw new Refused(text) }
 
 async function patch(node, body) {
+    // Just after a restart, the server is ready before the dashboard is connected to it.
+    for (let i = 0; i < 25 && !node.session; i++) await sleep(200)
     if (!node.session) refuse(`${node.name} is not connected yet.`)
     const r = await node.rest("PATCH", node.player(guild), body)
     if (r.status !== 200) refuse(`${node.name}: ${r.status} ${r.body?.message ?? ""}`)
@@ -78,12 +80,13 @@ async function join(node) {
     node.joined = key
 }
 async function search(source, query) {
-    const identifier = /^(https?:\/\/|\/)/.test(query) || !SOURCES[source] ? query : SOURCES[source] + query
+    // A plugin of plugins/ has its own search prefix.
+    const identifier = /^(https?:\/\/|\/|[a-z0-9_-]+search:)/.test(query) || !SOURCES[source] ? query : SOURCES[source] + query
     const [node] = chosen()
     const r = await node.rest("GET", `/v4/loadtracks?identifier=${encodeURIComponent(identifier)}`)
     if (r.status !== 200) refuse(`${node.name}: ${r.status} ${r.body?.message ?? ""}`)
     const { loadType, data } = r.body
-    if (loadType === "error") refuse(data.message)
+    if (loadType === "error") refuse(data.message + (data.reason ? ` Reason: ${data.reason}.` : ""))
     return { track: [data], search: data, playlist: data?.tracks }[loadType] ?? []
 }
 async function start(encoded) {

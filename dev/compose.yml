@@ -48,10 +48,12 @@ services:
     tmpfs: ["/run:exec,mode=1777", /tmp]
     volumes:
       - ./application.yml:/opt/Lavalink/application.yml:ro
+      - ./config:/opt/Lavalink/config:ro
       - ../crates/server/src/samples:/samples:ro
       - tls:/tls:ro
       - logs:/logs
       - target:/target:ro
+      - plugins:/opt/Lavalink/plugins:ro
     ports: ["127.0.0.1:${LVRS_DEV_PORT:-2333}:2333"]
     healthcheck: {test: [CMD, /run/clinkstone, healthcheck], interval: 30s, start_period: 20s, start_interval: 500ms}
     depends_on: {init: {condition: service_completed_successfully}, dashboard: {condition: service_healthy}}
@@ -99,4 +101,5 @@ services:
 volumes:
   tls:
   logs:
+  plugins:
   target: {name: lvrs-target, external: true}

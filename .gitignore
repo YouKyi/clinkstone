@@ -1,6 +1,8 @@
 /target/
 /plugins/target/
 /.refs/
+/.claude/worktrees/
+/dev/config/
 *.log
 .env*
 .DS_Store

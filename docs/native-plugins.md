@@ -2,7 +2,7 @@
 
 A source plugin is a WebAssembly module distributed as a `.wasm` file. The server reads its metadata, opens the address it gives and handles all the audio playback.
 
-With the project's Rust toolchain and the `wasm32-unknown-unknown` target, run [`tools/build-sources`](../tools/build-sources). It writes `audiomack.wasm`, `audius.wasm` and `SHA256SUMS` in `target/sources/`. The modules stay out of the server image. Install only the module you choose.
+Run [`tools/build-sources`](../tools/build-sources), with Rust and its `wasm32-unknown-unknown` target or with Docker only. It writes `audiomack.wasm`, `audius.wasm` and `SHA256SUMS` in `target/sources/`. The modules stay out of the server image. Install only the module you choose.
 
 ## Audiomack
 
@@ -20,13 +20,17 @@ The module asks for no account or key. It discards titles that are removed, unli
 
 ## Writing a source in Rust
 
-Copy [the example](../plugins/example-source/src/lib.rs) with its Cargo manifest. Give it a crate name and add it to `members` in [plugins/Cargo.toml](../plugins/Cargo.toml). To work in another repository, copy the `plugins/` workspace with the SDK and remove the unused members. The SDK declares the three exports with `plugin_sdk::plugin!()`. The source code stays in safe Rust.
+With a coding agent, the skill [clinkstone-plugin](../.agents/skills/clinkstone-plugin/SKILL.md) gives the order of work, the traps and the trials.
+
+Copy [Audius](../plugins/audius/src/lib.rs) with its Cargo manifest: its logic receives the HTTP client as an argument, so its tests run without a site. [The example](../plugins/example-source/src/lib.rs) is shorter but belongs to the bench. Give the crate a name and add it to `members` in [plugins/Cargo.toml](../plugins/Cargo.toml), to the list of [`tools/build-sources`](../tools/build-sources) and to the `audit-plugins` step of the [Dockerfile](../Dockerfile), otherwise the dependency check of the image fails. To work in another repository, copy the `plugins/` workspace with the SDK and remove the unused members. The SDK declares the three exports with `plugin_sdk::plugin!()`. The source code stays in safe Rust.
 
 1. In `describe`, replace the names, version, prefixes and domains. Include the catalog domains and the audio ones.
 2. In `load`, request the catalog with `plugin_sdk::http`, check the status and the useful fields, then fill in the tracks. A search response contains an array of tracks.
 3. In `open`, check the opaque key of the track and return an audio address or a delegated search.
 
-From the repository root, with Rust and the server binary in the search path, build and check the example.
+In this repository, Docker is enough: `tools/dev up`, then `tools/dev plugin <crate> [identifier]` builds the module, checks it and loads it in a server you can listen to ([development stack](../dev/README.md)).
+
+By hand, from the repository root, with Rust and the server binary in the search path, build and check the example.
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -40,7 +44,7 @@ LVRS_PLUGIN="$module" LVRS_AUDIOMACK="$PWD/target/sources/audiomack.wasm" tools/
 
 The last trial uses the [fake site](../plugins/example-source/site.py), two synthetic signals, the fake Discord and Shoukaku 4.3.0. It checks search, playback of an encoded track, seek, `nextTrack` and the end of both tracks. The name `radio.test` is reserved for the bench's isolated network. The distributed server rejects internal addresses.
 
-For an accessible source, add an identifier to the command, for example `clinkstone plugin check my-source.wasm 'masearch:concert'`. Without an identifier, it checks the contract, the manifest and the limits at instantiation. With an identifier, it loads, encodes, decodes and opens the first track. The codes are those of `check`: 0 for success, 1 for a source failure or a rejected opening, 2 for an invalid configuration or contract, a missing track or a network problem.
+For an accessible source, add an identifier to the command, for example `clinkstone plugin check my-source.wasm 'masearch:concert'`. It reads the settings of the module like the server does, from the `application.yml` of the current folder. Without an identifier, it checks the contract, the manifest and the limits at instantiation. With an identifier, it loads, encodes, decodes and opens the first track. The codes are those of `check`: 0 for success, 1 for a source failure or a rejected opening, 2 for an invalid configuration or contract, a missing track or a network problem.
 
 ## Installing and distributing
 
@@ -56,7 +60,7 @@ plugins:
     language: fr
 ```
 
-Downloading the module is limited to 15 s and 2 MiB. For an internal repository, give its exact name in `lavalink.server.allowedHosts`. This exception for the download does not give the module the right to query the internal network at run time. The server checks the digest before any execution and keeps no download on disk: if the site does not respond at startup, the server stops with an error. Dropping the file in `pluginsDir` avoids this dependency. A duplicate name or source blocks startup. Check in the log the name, version and domains, then in `/v4/info` the `plugins` and `sourceManagers` fields. Give the plugin only the settings it may send to the declared domains.
+Downloading the module is limited to 15 s and 2 MiB. For an internal repository, give its exact name in `lavalink.server.allowedHosts`. This exception for the download does not give the module the right to query the internal network at run time. The server checks the digest before any execution and keeps no download on disk: if the site does not respond at startup, the server stops with an error. Dropping the file in `pluginsDir` avoids this dependency. A duplicate name or source blocks startup. Check in the log the name, version and domains, then in `/v4/info` the `plugins` and `sourceManagers` fields. Give the plugin only the settings it may send to the declared domains. Name a private setting `clientId`, `apiKey`, `token` or `secret`: the server then masks it in its log. To take it from a variable, write `clientId: ${MY_CLIENT_ID}` in the file: a `PLUGINS_…` variable reaches the module with its name in lowercase.
 
 ## Source contract 1.x
 
@@ -121,7 +125,7 @@ After comparing several engines, the choice fell on [wasmi 2.0.6](https://github
 | Calls | 15 s, waiting included. 4 calls per plugin, 8 active in total and 64 waiting at most |
 | Compute | 200 million units, of which at most 1 million for instantiation. Then slices of 100,000, up to 1 million for an indivisible instruction |
 | Exchanges, configuration | 1 MiB per message, 8 MiB copied per call, 128 transfer or service operations, configuration of 64 KiB |
-| HTTP | 12 requests per call, 5 s and 5 redirects per request, 64 KiB for the request, 1 MiB of decompressed response, 16 headers with value ≤ 4 KiB |
+| HTTP | 12 requests per call, 5 s and 5 redirects per request, 64 KiB for the request, 1 MiB of decompressed response, 16 headers with value ≤ 4 KiB, among `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `Cookie`, `Origin`, `Referer`, `User-Agent` and `X-…` |
 | Tracks | 500 per list, 1 KiB per title or author, 16 KiB per identifier or URL, 64 bytes per ISRC, 4 KiB for `data` |
 | Log, cache | 8 lines of 256 bytes per call, 32 entries per plugin with 128-byte keys and 4 KiB values, the oldest replaced |
 

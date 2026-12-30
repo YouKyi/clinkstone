@@ -1,17 +1,34 @@
 #!/bin/sh
 # The installable modules stay out of the image, the SDK and the bench modules.
+# Without argument, builds all of them. Without Rust on the machine, builds in the image of tools/cargo.
 set -eu
-cd "$(dirname "$0")/.."
+cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+if [ $# = 0 ]; then set -- audiomack audius; fi
 export SOURCE_DATE_EPOCH=0 CARGO_PROFILE_RELEASE_OPT_LEVEL=z
+image=
+if ! command -v cargo >/dev/null; then
+    image=lvrs-build:$(shasum -a 256 tools/rust.Dockerfile | cut -c1-12)
+    export CARGO_TARGET_DIR=/target LVRS_DOCKER="${LVRS_DOCKER-} -e SOURCE_DATE_EPOCH -e CARGO_PROFILE_RELEASE_OPT_LEVEL"
+fi
 target=${CARGO_TARGET_DIR:-plugins/target}
 mkdir -p target/sources
-for name in audiomack audius; do
+files=
+for name do
+    file=$(printf %s "$name" | tr - _).wasm
+    built=$target/wasm32-unknown-unknown/release/$file
     # The module's initial stack is also allocated for describe at startup.
-    cargo rustc --locked --manifest-path plugins/Cargo.toml --release \
+    ${image:+tools/}cargo rustc --locked --manifest-path plugins/Cargo.toml --release \
         --target-dir "$target" --target wasm32-unknown-unknown -p "$name" -- -C link-arg=-zstack-size=98304
-    cp "$target/wasm32-unknown-unknown/release/$name.wasm" target/sources/
+    if [ "$image" ]; then
+        docker run --rm --network none -v lvrs-target:/target:ro "$image" cat "$built" >"target/sources/$file"
+    else
+        cp "$built" target/sources/
+    fi
+    files="$files $file"
 done
 cd target/sources
-sha256sum audiomack.wasm audius.wasm > SHA256SUMS
+# shellcheck disable=SC2086  # a list of files
+sha256sum $files >SHA256SUMS
 sha256sum --check SHA256SUMS
-wc -c audiomack.wasm audius.wasm
+# shellcheck disable=SC2086
+wc -c $files

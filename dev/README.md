@@ -12,6 +12,7 @@ Open <http://127.0.0.1:8088> and press **Listen**: you hear what the server send
 | Command | Effect |
 |---|---|
 | `tools/dev restart` | rebuilds your sources and restarts the server only |
+| `tools/dev plugin audiomack` | builds one [native plugin](../docs/native-plugins.md), checks it and loads it alone in the server. Add a link or a search to try it before it is loaded |
 | `tools/dev up --lavalink` | adds the real Lavalink 4.3.0, driven and measured next to yours |
 | `tools/dev up --discord` | uses a real test bot instead of the fake Discord |
 | `tools/dev follow` | follows the raw logs |
@@ -66,3 +67,4 @@ The arrival gaps and the **Listen** button need the fake Discord. End-to-end enc
 - `compose.yml`: a private network, limits on processor and memory, ports on `127.0.0.1` only. The ports and the password of the servers are in `dev/.env`.
 - `dashboard/voice.mjs`: the fake Discord. `dashboard/main.mjs`: commands and measures. `dashboard/page/`: the page. There is no dependency and no build step: edit the page and reload, or run `docker restart lvrs-dev-dashboard-1` for the rest.
 - `application.yml`: settings shared by both servers. Run `tools/dev restart` after a change.
+- `config/application.yml`: your own settings, added to the previous ones for your server only. Git ignores this folder: put here the key a plugin needs, under `plugins.<name>`.
