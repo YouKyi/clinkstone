@@ -1,0 +1,77 @@
+.agents/skills/clinkstone-dev/SKILL.md
+  s_52eb5ca02d55d1::t_c5a9cd2e79bb00 1-48
+.claude/skills/clinkstone-dev
+  s_52eb5ca02d55d1::t_e765594d410c0f 1
+.github/workflows/ci.yml
+  s_52eb5ca02d55d1::t_22edaa2611a555 27,115-124,145
+CONTRIBUTING.md
+  s_52eb5ca02d55d1::t_868d895de3436a 27-35,48
+crates/player/src/lib.rs
+  s_52eb5ca02d55d1::t_3c56750b5456e3 19,93,111,135-141,211,246,482-486
+crates/player/src/tests.rs
+  s_52eb5ca02d55d1::t_6bfdf47720d4c3 716-745
+crates/server/src/hardening.rs
+  s_52eb5ca02d55d1::t_f145dfc2771753 24,150-156
+crates/server/src/metrics.rs
+  s_52eb5ca02d55d1::t_261610f47e6c91 3,271-277
+crates/server/src/player.rs
+  s_52eb5ca02d55d1::t_60daeadc82b678 395,417-418
+crates/server/src/stats.rs
+  s_52eb5ca02d55d1::t_3cc16bb108a7b2 6,8,43-53,56-62
+crates/sources/src/lib.rs
+  s_52eb5ca02d55d1::t_bb2fca3c9b627b 34,337,414,427,439-443
+crates/sources/src/youtube/playback.rs
+  s_52eb5ca02d55d1::t_7e99081995590c 614-616
+dev/README.md
+  s_52eb5ca02d55d1::t_c75d662d7cb215 1-68
+dev/application.yml
+  s_52eb5ca02d55d1::t_aff197f6ad29b5 1-18
+dev/compose.yml
+  s_52eb5ca02d55d1::t_ed1860222c2fbf 1-102
+dev/dashboard/cli.mjs
+  s_52eb5ca02d55d1::t_edc8c8fe9fd331 1-7
+dev/dashboard/discord.mjs
+  s_52eb5ca02d55d1::t_bbf8dbe74a84e2 1-82
+dev/dashboard/lavalink.mjs
+  s_52eb5ca02d55d1::t_17701162d8f30f 1-67
+dev/dashboard/main.mjs
+  s_52eb5ca02d55d1::t_552a7a182925ea 1-386
+dev/dashboard/page/app.css
+  s_52eb5ca02d55d1::t_51e69b3e02fff2 1-40
+dev/dashboard/page/app.js
+  s_52eb5ca02d55d1::t_dcd47e46979e6f 1-272
+dev/dashboard/page/charts.js
+  s_52eb5ca02d55d1::t_8012679129c1b7 1-92
+dev/dashboard/page/index.html
+  s_52eb5ca02d55d1::t_5bfe62640156d6 1-34
+dev/dashboard/page/ui.css
+  s_52eb5ca02d55d1::t_b2d68ed247334d 1-585
+dev/dashboard/test.mjs
+  s_52eb5ca02d55d1::t_43f7bf8dd7f5f0 1-108
+dev/dashboard/voice.mjs
+  s_52eb5ca02d55d1::t_3d2adc95c32c79 1-213
+docs/inventory/20-media-and-player.md
+  s_52eb5ca02d55d1::t_a7abb3257c070c 428
+renovate.json
+  s_52eb5ca02d55d1::t_69c42b794da072 6,41,44,77,110-119
+tools/changes
+  s_52eb5ca02d55d1::t_867346af19e88b 5,10,20,24,27
+tools/dev
+  s_52eb5ca02d55d1::t_9a845de2caca25 1-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ab90d9a5470d7f8a4b5ce200e3afe7312aa77725",
+  "prompts": {},
+  "sessions": {
+    "s_52eb5ca02d55d1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7794cbcb-58b5-44c2-8c68-8634fc6ff6c6",
+        "model": "unknown"
+      },
+      "human_author": "AGASSEAU Alexandre <alexandre.agasseau@youkyi.fr>"
+    }
+  }
+}
