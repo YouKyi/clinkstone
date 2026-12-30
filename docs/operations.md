@@ -500,7 +500,7 @@ With `metrics.prometheus.enabled: true`, collect `lavalink_source_requests_total
 
 Test from `tools/watch` with `promtool test rules alerts.test.yml` and `python3 -B test_watch.py`.
 
-[Renovate](../renovate.json) tracks the bench versions and the latest commits of the [eleven projects](../crates/bench/upstream.txt). One pull request per project, a single one for LavaSearch, LavaLyrics, SponsorBlock and LavaDSPX, with the comparison command, automatic merge disabled. Check the artifact digests before any new reference. No remote repository, periodic check or recipient is configured by these files.
+[Renovate](../.github/renovate.json) tracks the bench versions and the latest commits of the [eleven projects](../crates/bench/upstream.txt). One pull request per project, a single one for LavaSearch, LavaLyrics, SponsorBlock and LavaDSPX, with the comparison command, automatic merge disabled. Check the artifact digests before any new reference. No remote repository, periodic check or recipient is configured by these files.
 
 ## Accepted known vulnerabilities
 

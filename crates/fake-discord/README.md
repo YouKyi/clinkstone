@@ -1,7 +1,7 @@
 # Fake Discord voice server
 
 `crates/fake-discord/check` plays the eight scenarios against the Lavalink 4.3.0 image
-pinned in [CONTRIBUTING.md](../../CONTRIBUTING.md#the-reference). Allow at least 400 s of real playback
+pinned in [CONTRIBUTING.md](../../.github/CONTRIBUTING.md#the-reference). Allow at least 400 s of real playback
 for S23. To target one case, run for example `crates/fake-discord/check s24`.
 Each run creates a test CA, its JVM store and two internal Docker networks.
 No port is published. The script cleans up its containers, networks and temporary

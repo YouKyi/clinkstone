@@ -86,6 +86,7 @@ seeds)
 run)
     seconds=$1
     shift
+    # shellcheck disable=SC2046  # a list of names
     [ $# != 0 ] || set -- $(targets)
     export seconds
     # Two independent queues: a long target does not block the other.
@@ -94,6 +95,7 @@ run)
 one) one "$1" ;;
 measure)
     export LVRS_MEASURE=1
+    # shellcheck disable=SC2046  # a list of names
     [ $# != 0 ] || set -- $(targets)
     for name; do
         echo "$name $(target "$name" -runs=0 "corpus/$name" 2>&1 >/dev/null | grep MEASURE | awk '{if($2>t)t=$2;if($4>m)m=$4}END{print t" µs "m" KiB"}')"

@@ -1,6 +1,6 @@
 # Media and codecs
 
-Local measurements of December 26, 2026. The reference is the `lavaplayer-2.2.7.jar` included in the `Lavalink.jar` of the 4.3.0 image pinned in [CONTRIBUTING.md](../CONTRIBUTING.md#the-reference). The identifiers below refer to [the inventory](inventory/20-media-and-player.md). Production decoding runs in Rust, without a JVM.
+Local measurements of December 26, 2026. The reference is the `lavaplayer-2.2.7.jar` included in the `Lavalink.jar` of the 4.3.0 image pinned in [CONTRIBUTING.md](../.github/CONTRIBUTING.md#the-reference). The identifiers below refer to [the inventory](inventory/20-media-and-player.md). Production decoding runs in Rust, without a JVM.
 
 ## Contract with the sources and the player
 

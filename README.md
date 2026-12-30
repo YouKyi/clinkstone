@@ -72,7 +72,7 @@ You should hear a note. `tools/bench listen "/path/to/my song.mp3"` plays the st
 
 ## Documentation
 
-[Install and operate](docs/operations.md) · [Shoukaku examples](examples/shoukaku/README.md) · [Design](docs/design.md) · [Behavior inventory](docs/inventory/README.md) · [Bench](crates/bench/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Install and operate](docs/operations.md) · [Shoukaku examples](examples/shoukaku/README.md) · [Design](docs/design.md) · [Behavior inventory](docs/inventory/README.md) · [Bench](crates/bench/README.md) · [Contributing](.github/CONTRIBUTING.md) · [Security](.github/SECURITY.md)
 
 ## License
 

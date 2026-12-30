@@ -1,24 +1,73 @@
 name: Bug
-description: Something does not work
+description: Something does not work, or not like Lavalink
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
         English or French. For a vulnerability, use **Security → Report a vulnerability**, never a public issue.
+        **Remove passwords, tokens, IP addresses and Discord IDs** from everything you paste.
   - type: input
     id: version
     attributes:
       label: Version
-      description: Output of `clinkstone --version`, and how you installed it.
-      placeholder: 1.2.3, image ghcr.io, linux/amd64
+      description: Output of `clinkstone --version`, or of `docker exec CONTAINER clinkstone --version`.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation
+      options:
+        - Image from ghcr.io
+        - Linux archive
+        - Image or program I built
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Processor
+      options:
+        - AMD64 (Intel, AMD)
+        - ARM64
+        - ARMv7
+        - I do not know
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is affected
+      multiple: true
+      options:
+        - Search or loading
+        - Playback or sound
+        - Voice connection
+        - Filters
+        - REST API or WebSocket
+        - Plugins
+        - Settings or startup
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: And what you expected instead.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: What happens and how to reproduce it
-      description: Include the URL or search, the client and what you expected.
+      label: How to reproduce it
+      description: The link or search, the request or command, the bot library and its version. Say if it happens every time.
+      placeholder: |
+        1. Load `ytsearch:...`
+        2. Play the first result
+        3. ...
     validations:
       required: true
   - type: dropdown
@@ -32,8 +81,14 @@ body:
     validations:
       required: true
   - type: textarea
+    id: config
+    attributes:
+      label: Configuration
+      description: The parts of `application.yml` that matter, without secrets.
+      render: yaml
+  - type: textarea
     id: logs
     attributes:
-      label: Logs and configuration
-      description: Remove passwords, tokens and IP addresses.
+      label: Logs
+      description: From a little before the problem. For a loading error, also the answer of `/v4/loadtracks`.
       render: text
