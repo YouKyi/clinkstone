@@ -31,6 +31,13 @@ case "${1-}" in
         # The GitHub Actions one cannot read branch protection.
         if [ -n "${GH_TOKEN-}" ]; then set -- -e GH_TOKEN; else set -- --network none -e PLUMBER_DISABLE_GITHUB_API=1; fi
         run "$@" -v "$PWD:/repo:ro" -w /repo "$plumber" analyze --provider github --skip-controls branchMustBeProtected ;;
+    score)
+        # Only on GitHub, which proves with a short-lived token which repository is graded.
+        run -e GH_TOKEN -e CI -e GITHUB_ACTIONS -e GITHUB_REPOSITORY -e GITHUB_REF_TYPE -e GITHUB_REF_NAME \
+            -e GITHUB_SERVER_URL -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT -e GITHUB_JOB \
+            -e ACTIONS_ID_TOKEN_REQUEST_URL -e ACTIONS_ID_TOKEN_REQUEST_TOKEN \
+            -v "$PWD:/repo:ro" -w /repo "$plumber" analyze --provider github \
+            --skip-controls branchMustBeProtected --score-push ;;
     renovate)
         run --network none -v "$PWD/.github/renovate.json:/tmp/renovate.json:ro" "$renovate" \
             renovate-config-validator --strict --no-global /tmp/renovate.json ;;

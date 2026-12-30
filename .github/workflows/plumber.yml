@@ -18,10 +18,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: getplumber/plumber@5af465042dd0f62daaecc670b7cae4c32100179e # v0.7.38
-        with:
-          score-push: true
-          # The token of a workflow cannot read branch protection.
-          skip-controls: branchMustBeProtected
-          upload-sarif: false
-          upload-artifacts: false
+      # The same pinned image as in ci.yml: only GitHub's own actions run here.
+      - run: tools/scan score
+        env:
+          GH_TOKEN: ${{ github.token }}
