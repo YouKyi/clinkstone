@@ -1,0 +1,57 @@
+# Quick checks before each commit: pre-commit install. CI runs the same ones.
+# Hooks are pinned by commit. Data recorded from the real servers must stay as it is.
+exclude: (^licenses/|^tools/licenses/|^LICENSE$|/LICENSE|\.min\.js$|\.jsonl$|/tests/.*\.html$|\.patch$|^dev/dashboard/page/ui\.css$|^crates/sources/src/youtube/data/)
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: check-toml
+      - id: check-executables-have-shebangs
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: 580f4ecf88124e8226fb96231fe92f115d14b339 # frozen: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--no-cache, --select=E4, E7, E9, F] # real mistakes, not style
+      - id: ruff-format
+        args: [--no-cache, --line-length=120]
+  - repo: https://github.com/koalaman/shellcheck-precommit
+    rev: fa7775332effdcc0cc63c567b64307237ac8f875 # frozen: v0.12.0
+    hooks:
+      - id: shellcheck
+        args: [--severity=warning]
+  - repo: https://github.com/crate-ci/typos
+    rev: 530a344fe896d73d3051f14d9985d10463c95fba # frozen: v1.53.0
+    hooks:
+      - id: typos
+        # Only the guides, and without rewriting: media tags and site fields look like typos.
+        args: []
+        types: [markdown]
+        exclude: ^docs/inventory/
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier
+        entry: prettier --write --print-width=120
+        language: node
+        additional_dependencies: [prettier@3.10.3]
+        types_or: [css, html, json, markdown, yaml]
+        # Very wide tables, unreadable once aligned.
+        exclude: ^docs/inventory/
+      - id: prettier-js
+        name: prettier (JavaScript)
+        entry: prettier --write --print-width=120 --tab-width=4 --no-semi --trailing-comma=none
+        language: node
+        additional_dependencies: [prettier@3.10.3]
+        types: [javascript]
+      - id: rustfmt
+        name: rustfmt
+        entry: tools/cargo fmt
+        language: system
+        types: [rust]
+        pass_filenames: false

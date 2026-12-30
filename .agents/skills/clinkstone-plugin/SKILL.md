@@ -13,12 +13,12 @@ A filter, a route or an event cannot be a native plugin. The table at the end of
 
 Put this table, filled in, at the top of your report. Working code does not replace it.
 
-| Question | Evidence to give | Ask the person before you continue when |
-|---|---|---|
-| Do the terms allow it? | link and date of the terms you read, the sentences on servers, bots, streaming, monitoring and commercial use | a sentence forbids it or is unclear, or you found no terms |
-| Whose key? | none, or a setting each server owner fills in with their own | it needs an account, a payment, or a key found on the web |
-| Where does the sound come from? | the final host and format of one real audio address, or `mirror` | it is encrypted (DRM): only `mirror` is possible, never a decryption |
-| Is it worth it? | ten varied real titles, how many load, and for a `mirror` how many find the same recording | fewer than five out of ten: do not write the plugin |
+| Question                        | Evidence to give                                                                                              | Ask the person before you continue when                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Do the terms allow it?          | link and date of the terms you read, the sentences on servers, bots, streaming, monitoring and commercial use | a sentence forbids it or is unclear, or you found no terms           |
+| Whose key?                      | none, or a setting each server owner fills in with their own                                                  | it needs an account, a payment, or a key found on the web            |
+| Where does the sound come from? | the final host and format of one real audio address, or `mirror`                                              | it is encrypted (DRM): only `mirror` is possible, never a decryption |
+| Is it worth it?                 | ten varied real titles, how many load, and for a `mirror` how many find the same recording                    | fewer than five out of ten: do not write the plugin                  |
 
 What binds the server owner goes in `docs/operations.md`, as for Audius. If the terms forbid monitoring, exclude the source in `tools/watch/watch.py`, as for Audius.
 
@@ -73,14 +73,14 @@ Say in the report which ones you did not try.
 
 `tools/dev play` prints the reason. `tools/dev logs warn` shows the rest.
 
-| Message | Usual cause |
-|---|---|
-| `Plugin source unavailable.` | your module broke the contract: request to an undeclared host, refused header, invalid track, trap, too much computing. After five in a row it is suspended for one minute: wait before you test again |
-| `Plugin source failed.` with `network` | the site took more than 5 s, or redirected to an undeclared host |
-| `Not a valid URL.` when playing | the audio address redirects to an undeclared host, or from `https` to `http` |
-| `Plugin HTTP response exceeds 1 MiB.` | ask the site for fewer fields or a smaller page |
-| `Invalid manifest or domains` | uppercase letter, port, `*.com`, prefix without its final `:` |
-| `Duplicate plugin or source name` | two files of the same plugin in `pluginsDir` |
+| Message                                | Usual cause                                                                                                                                                                                            |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Plugin source unavailable.`           | your module broke the contract: request to an undeclared host, refused header, invalid track, trap, too much computing. After five in a row it is suspended for one minute: wait before you test again |
+| `Plugin source failed.` with `network` | the site took more than 5 s, or redirected to an undeclared host                                                                                                                                       |
+| `Not a valid URL.` when playing        | the audio address redirects to an undeclared host, or from `https` to `http`                                                                                                                           |
+| `Plugin HTTP response exceeds 1 MiB.`  | ask the site for fewer fields or a smaller page                                                                                                                                                        |
+| `Invalid manifest or domains`          | uppercase letter, port, `*.com`, prefix without its final `:`                                                                                                                                          |
+| `Duplicate plugin or source name`      | two files of the same plugin in `pluginsDir`                                                                                                                                                           |
 
 ## Port a Java plugin
 

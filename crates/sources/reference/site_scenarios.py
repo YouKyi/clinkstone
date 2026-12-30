@@ -1,4 +1,5 @@
 """Scenarios limited to the loopback of the bench without network."""
+
 from collections import Counter
 import gzip
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -34,15 +35,30 @@ class Site(BaseHTTPRequestHandler):
             requests[key, self.path] += 1
             count = requests[key, self.path]
             with open("requests.jsonl", "a") as out:
-                print(json.dumps([key, self.command, self.path,
-                                  sorted((k.lower(), "***" if k.lower() == "proxy-authorization" else v) for k, v in self.headers.items())]), file=out)
+                print(
+                    json.dumps(
+                        [
+                            key,
+                            self.command,
+                            self.path,
+                            sorted(
+                                (k.lower(), "***" if k.lower() == "proxy-authorization" else v)
+                                for k, v in self.headers.items()
+                            ),
+                        ]
+                    ),
+                    file=out,
+                )
         return count
 
     def do_CONNECT(self):
         # Local TLS termination, without ever opening a connection to the requested target.
         self.record()
         self.close_connection = True
-        if self.path not in ("[::1]:18089", "127.0.0.1:18089") or self.headers.get("Proxy-Authorization") != "Basic eDp5":
+        if (
+            self.path not in ("[::1]:18089", "127.0.0.1:18089")
+            or self.headers.get("Proxy-Authorization") != "Basic eDp5"
+        ):
             self.send_error(403)
             return
         self.send_response(200)
@@ -68,7 +84,7 @@ class Site(BaseHTTPRequestHandler):
         elif name.startswith("loop/"):
             n = int(name[5:])
             if n:
-                status, headers["Location"] = 302, f"/loop/{n-1}"
+                status, headers["Location"] = 302, f"/loop/{n - 1}"
         elif name == "badloc":
             status, headers["Location"] = 301, "/a b"
         elif name == "query/start":
@@ -98,7 +114,7 @@ class Site(BaseHTTPRequestHandler):
         elif name == "pls":
             content = f"[Playlist]\nFile1={BASE}/wav\nTitle1=Liste\n".encode()
         elif name == "pls11":
-            content = ("[playlist]\n" + "".join(f"File{i}={BASE}/song{i}\n" for i in range(1,12))).encode()
+            content = ("[playlist]\n" + "".join(f"File{i}={BASE}/song{i}\n" for i in range(1, 12))).encode()
         elif name == "empty-pls":
             content = b"[playlist]\nFile1=relative"
         elif name == "plain":
@@ -141,7 +157,7 @@ class Site(BaseHTTPRequestHandler):
         elif name == "cut" and self.headers.get("Range"):
             start = int(self.headers["Range"][6:-1])
             status, content = 206, wav[start:]
-            headers["Content-Range"] = f"bytes {start}-{len(wav)-1}/{len(wav)}"
+            headers["Content-Range"] = f"bytes {start}-{len(wav) - 1}/{len(wav)}"
         elif name == "slow":
             time.sleep(4)
         elif name == "slow-body":
@@ -157,7 +173,7 @@ class Site(BaseHTTPRequestHandler):
             self.end_headers()
             for b in wav[:4]:
                 self.wfile.write(bytes([b]))
-                time.sleep(.05)
+                time.sleep(0.05)
             self.wfile.write(wav[4:])
             return
         if status >= 300:
@@ -177,8 +193,10 @@ if __name__ == "__main__":
     secure = ThreadingHTTPServer(("127.0.0.1", 18089), Site)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain("site.crt", "site.key")
+
     def sni(sock, name, context):
         Path("sni").write_text(str(name))
+
     context.set_servername_callback(sni)
     secure.socket = context.wrap_socket(secure.socket, server_side=True)
     threading.Thread(target=secure.serve_forever, daemon=True).start()

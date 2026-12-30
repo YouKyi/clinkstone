@@ -1,11 +1,12 @@
 """Same bytes and same identifiers for the three players."""
+
 from pathlib import Path
 import json
 
 mp3 = Path("all.mp3").read_bytes()
 assert len(mp3) % 384 == 0
 for i in range(3):
-    Path(f"U{i}").write_bytes(mp3[42*384*i:42*384*(i+1)])
+    Path(f"U{i}").write_bytes(mp3[42 * 384 * i : 42 * 384 * (i + 1)])
 
 ogg = Path("all.ogg").read_bytes()
 pages = []
@@ -55,32 +56,67 @@ cases = {
     "m": "https://m.soundcloud.com/a/music?x=a%20b&c=2",
     "http-m": "http://m.soundcloud.com/a/title",
     "profile": "https://soundcloud.com/a",
-    "secret": base+"title/s-abc_def",
+    "secret": base + "title/s-abc_def",
     "query": "scsearch:  café + ~&X  ",
     "page": "scsearch[005,500]:  test ",
     "bad-page": "scsearch[1,1000000000]:x",
-    "set-private": base+"sets/demo/s-abc",
-    "set": base+"sets/good",
-    "set-big": base+"sets/many/s-x",
-    "set-track": base+"sets/song",
-    "set-missing": base+"sets/missing",
-    "set-fail": base+"sets/fail",
-    "set-batch": base+"sets/batch",
+    "set-private": base + "sets/demo/s-abc",
+    "set": base + "sets/good",
+    "set-big": base + "sets/many/s-x",
+    "set-track": base + "sets/song",
+    "set-missing": base + "sets/missing",
+    "set-fail": base + "sets/fail",
+    "set-batch": base + "sets/batch",
 }
-for case in ("sets", "avatar", "no-art", "no-user", "no-duration", "long", "incomplete", "emoji",
-             "all", "params", "aac", "drm", "mixed", "nothing", "preview", "missing", "user", "fail",
-             "unauthorized", "repeat", "limit", "forbidden", "M", "O", "A", "U"):
+for case in (
+    "sets",
+    "avatar",
+    "no-art",
+    "no-user",
+    "no-duration",
+    "long",
+    "incomplete",
+    "emoji",
+    "all",
+    "params",
+    "aac",
+    "drm",
+    "mixed",
+    "nothing",
+    "preview",
+    "missing",
+    "user",
+    "fail",
+    "unauthorized",
+    "repeat",
+    "limit",
+    "forbidden",
+    "M",
+    "O",
+    "A",
+    "U",
+):
     cases[case] = base + case
-for case in ("likes","likedempty","likedmissing","likednone","likedbad","likedapi","likeddrm"):
-    cases[case] = "https://soundcloud.com/"+case+"/likes"
-for case in ("empty","drmonly","smoke","baditem","blocked","rejected","html","previews"):
-    cases["search-"+case] = "scsearch:"+case
+for case in ("likes", "likedempty", "likedmissing", "likednone", "likedbad", "likedapi", "likeddrm"):
+    cases[case] = "https://soundcloud.com/" + case + "/likes"
+for case in ("empty", "drmonly", "smoke", "baditem", "blocked", "rejected", "html", "previews"):
+    cases["search-" + case] = "scsearch:" + case
 Path("cases.json").write_text(json.dumps(list(cases.items())))
-with open("play.tsv","w") as out:
+with open("play.tsv", "w") as out:
     for fmt in "MOAU":
-        for ms in (0,1500,8000):
-            print(f"{fmt}-{ms}",fmt,ms,fmt,sep="\t",file=out)
-    for name, fmt in (("badlist","U"),("badstream","M"),("badmp3","M"),
-                      ("badpart","U"),("noaudio","A"),("unknown","A"),("emptyogg","O"),
-                      ("old","old"),("signed","A"),("cut","M"),("unknown-duration","U")):
-        print(name,fmt,1500 if name=="unknown-duration" else 0,name,sep="\t",file=out)
+        for ms in (0, 1500, 8000):
+            print(f"{fmt}-{ms}", fmt, ms, fmt, sep="\t", file=out)
+    for name, fmt in (
+        ("badlist", "U"),
+        ("badstream", "M"),
+        ("badmp3", "M"),
+        ("badpart", "U"),
+        ("noaudio", "A"),
+        ("unknown", "A"),
+        ("emptyogg", "O"),
+        ("old", "old"),
+        ("signed", "A"),
+        ("cut", "M"),
+        ("unknown-duration", "U"),
+    ):
+        print(name, fmt, 1500 if name == "unknown-duration" else 0, name, sep="\t", file=out)

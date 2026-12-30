@@ -1,4 +1,5 @@
 """Same HTTP and WebSocket conversation on both servers, without Internet."""
+
 import base64
 from http.client import HTTPConnection
 import json
@@ -84,11 +85,17 @@ class Site(fake.Handler):
                 for _ in range(250):
                     if not Path("hold").exists():
                         break
-                    time.sleep(.01)
+                    time.sleep(0.01)
                 else:
                     Path("blocked").touch()
                 Path("released").touch()
-            cards = [dict(macroMarkersListItemRenderer=dict(title=fake.label("A"), timeDescription={"runs": [{"text": "0:00"}]}))]
+            cards = [
+                dict(
+                    macroMarkersListItemRenderer=dict(
+                        title=fake.label("A"), timeDescription={"runs": [{"text": "0:00"}]}
+                    )
+                )
+            ]
             meta = dict(expandedContent=dict(horizontalCardListRenderer=dict(cards=cards)))
             vr = dict(videoId=video, expandableMetadata=dict(expandableMetadataRenderer=meta))
             section = dict(itemSectionRenderer=dict(contents=[dict(videoRenderer=vr)]))
@@ -98,8 +105,26 @@ class Site(fake.Handler):
 
 
 def serve():
-    subprocess.run(["ffmpeg", "-v", "error", "-stream_loop", "2", "-i", "tone.wav", "-t", "8",
-                    "-c:a", "libopus", "-b:a", "128k", "tone.webm"], check=True, timeout=15)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-stream_loop",
+            "2",
+            "-i",
+            "tone.wav",
+            "-t",
+            "8",
+            "-c:a",
+            "libopus",
+            "-b:a",
+            "128k",
+            "tone.webm",
+        ],
+        check=True,
+        timeout=15,
+    )
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain("site.crt", "site.key")
     with fake.ThreadingHTTPServer(("0.0.0.0", 443), Site) as server:
@@ -110,9 +135,20 @@ def serve():
 def track(video, title="title"):
     def string(value):
         return len(value).to_bytes(2, "big") + value.encode()
+
     # The duration of the 8 s WebM includes the codec delay in the container.
-    data = (b"\x03" + string(title) + string("author") + struct.pack(">q", 8008) + string(video)
-            + b"\0\1" + string("https://www.youtube.com/watch?v=" + video) + b"\0\0" + string("youtube") + b"\0"*8)
+    data = (
+        b"\x03"
+        + string(title)
+        + string("author")
+        + struct.pack(">q", 8008)
+        + string(video)
+        + b"\0\1"
+        + string("https://www.youtube.com/watch?v=" + video)
+        + b"\0\0"
+        + string("youtube")
+        + b"\0" * 8
+    )
     return base64.b64encode((0x40000000 + len(data)).to_bytes(4, "big") + data).decode()
 
 
@@ -145,8 +181,12 @@ def check(host, mode):
     def call(method, path, body=None, extension=False, timeout=15):
         conn = HTTPConnection(host, 2333, timeout=timeout)
         try:
-            conn.request(method, "/v4/" + path, None if body is None else json.dumps(body),
-                         {"Authorization": password, "Content-Type": "application/json"})
+            conn.request(
+                method,
+                "/v4/" + path,
+                None if body is None else json.dumps(body),
+                {"Authorization": password, "Content-Type": "application/json"},
+            )
             res = conn.getresponse()
             raw = res.read(1 << 20)
             assert len(raw) < 1 << 20
@@ -177,16 +217,26 @@ def check(host, mode):
             call("GET", "info")
             break
         except OSError:
-            time.sleep(.2)
+            time.sleep(0.2)
     else:
         raise RuntimeError("startup " + host)
+
     def connect(resume=""):
         header = "Session-Id: " + resume + "\r\n" if resume else ""
         ws = socket.create_connection((host, 2333), 6)
         key = base64.b64encode(os.urandom(16)).decode()
-        ws.sendall(("GET /v4/websocket HTTP/1.1\r\nHost: test\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                    "Sec-WebSocket-Version: 13\r\nUser-Id: 1\r\nClient-Name: bench/1\r\nAuthorization: " + password
-                    + "\r\nSec-WebSocket-Key: " + key + "\r\n" + header + "\r\n").encode())
+        ws.sendall(
+            (
+                "GET /v4/websocket HTTP/1.1\r\nHost: test\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                "Sec-WebSocket-Version: 13\r\nUser-Id: 1\r\nClient-Name: bench/1\r\nAuthorization: "
+                + password
+                + "\r\nSec-WebSocket-Key: "
+                + key
+                + "\r\n"
+                + header
+                + "\r\n"
+            ).encode()
+        )
         stream = ws.makefile("rb")
         assert b" 101 " in stream.readline(4096)
         while stream.readline(4096) != b"\r\n":
@@ -229,10 +279,21 @@ def check(host, mode):
     sub = player + "/lyrics/subscribe"
     sb = player + "/sponsorblock/categories"
     assert not REQUESTS.read_text()
-    for path in ("loadsearch", "loadsearch?query=hello", "lyrics", "lyrics?track=abc", "lyrics?track=QUJD",
-                 "lyrics?track=xxx-", "lyrics?track=", "lyrics?track=x&skipTrackSource=wat",
-                 "sessions/missing/players/42/track/lyrics", base + "x/track/lyrics", player + "/track/lyrics",
-                 base + "x/sponsorblock/categories", sb):
+    for path in (
+        "loadsearch",
+        "loadsearch?query=hello",
+        "lyrics",
+        "lyrics?track=abc",
+        "lyrics?track=QUJD",
+        "lyrics?track=xxx-",
+        "lyrics?track=",
+        "lyrics?track=x&skipTrackSource=wat",
+        "sessions/missing/players/42/track/lyrics",
+        base + "x/track/lyrics",
+        player + "/track/lyrics",
+        base + "x/sponsorblock/categories",
+        sb,
+    ):
         call("GET", path)
     for method in ("POST", "DELETE"):
         call(method, "sessions/missing/players/42/lyrics/subscribe")
@@ -248,8 +309,14 @@ def check(host, mode):
     call("GET", player + "/track/lyrics")
     call("POST", sub)
     call("DELETE", sub)
-    for settings in ({"other": {}}, {"echo": {"echoLength": -1}}, {"normalization": {"maxAmplitude": 2}},
-                     {"low-pass": {}}, {"high-pass": 2}, {"low-pass": {"cutoffFrequency": 0}}):
+    for settings in (
+        {"other": {}},
+        {"echo": {"echoLength": -1}},
+        {"normalization": {"maxAmplitude": 2}},
+        {"low-pass": {}},
+        {"high-pass": 2},
+        {"low-pass": {"cutoffFrequency": 0}},
+    ):
         call("PATCH", player, {"filters": {"pluginFilters": settings}})
     call("PUT", sb, ["sponsor"])
     call("DELETE", player)
@@ -268,7 +335,9 @@ def check(host, mode):
         status, data = call("GET", "lyrics?track=" + quote(RADIO, safe=""), extension=True)
         if host == "rust":
             assert status == 200 and data["lines"][0]["words"] == [
-                dict(word="foo", timestamp=0), dict(word="bar", timestamp=500)]
+                dict(word="foo", timestamp=0),
+                dict(word="bar", timestamp=500),
+            ]
         else:
             assert status == 500 and data["message"].endswith("No lyrics managers registered")
     else:
@@ -307,7 +376,9 @@ def check(host, mode):
                 elif host == "rust":
                     event("SegmentSkipped", extra=True)
                 assert "chapters " + video in REQUESTS.read_text()
-                assert call("GET", p, extension=True)[1]["state"]["position"] == (1250 if host == "rust" or idx == 2 else 0)
+                assert call("GET", p, extension=True)[1]["state"]["position"] == (
+                    1250 if host == "rust" or idx == 2 else 0
+                )
             if idx == 3:
                 event("LyricsFoundEvent")
                 event("LyricsLineEvent")
@@ -354,7 +425,11 @@ def check(host, mode):
                     segments.append(msg)
             assert [v["type"] for v in lines] == ["LyricsFoundEvent", "LyricsLineEvent"]
             assert [v["type"] for v in segments] == [
-                "SegmentsLoaded", "ChaptersLoaded", "SegmentSkipped", "ChapterStarted"]
+                "SegmentsLoaded",
+                "ChaptersLoaded",
+                "SegmentSkipped",
+                "ChapterStarted",
+            ]
             compare([lines, segments])
             call("PATCH", p, {"position": 3000})
             msg = next_event()
@@ -369,7 +444,7 @@ def check(host, mode):
             call("PATCH", "sessions/" + sid, {"resuming": True, "timeout": 30})
             stream.close()
             ws.close()
-            time.sleep(.35)
+            time.sleep(0.35)
             ws, stream = connect(sid)
             ready = frame()
             assert ready["sessionId"] == sid and ready["resumed"]
@@ -384,7 +459,7 @@ def check(host, mode):
                     last = result
                 if result[0] == 404:
                     break
-                time.sleep(min(.05, remaining))
+                time.sleep(min(0.05, remaining))
             compare(["GET", categories.replace("/" + sid, "/ID"), *last])
             assert last[0] == 404, last
             REQUESTS.write_text("")
@@ -405,13 +480,13 @@ def check(host, mode):
                     for _ in range(150):
                         if "segments " in REQUESTS.read_text():
                             break
-                        time.sleep(.01)
+                        time.sleep(0.01)
                     assert "segments " in REQUESTS.read_text()
                     if status == 404:
                         event("ChaptersLoaded", extra=True)
                         event("ChapterStarted", extra=True)
                     else:
-                        time.sleep(.2)
+                        time.sleep(0.2)
                     call("PATCH", p, {"track": {"encoded": None}}, extension=True)
                     event("TrackEndEvent", extra=True)
                 Path("segment-status").unlink()
@@ -427,7 +502,7 @@ def check(host, mode):
             for _ in range(100):
                 if Path("waiting").exists():
                     break
-                time.sleep(.01)
+                time.sleep(0.01)
             assert Path("waiting").exists() and not Path("blocked").exists()
             call("DELETE", p + "/sponsorblock/categories", extension=True)
             call("PATCH", p, {"track": {"encoded": track(fake.B)}}, extension=True)
@@ -437,7 +512,7 @@ def check(host, mode):
             for _ in range(100):
                 if Path("released").exists():
                     break
-                time.sleep(.01)
+                time.sleep(0.01)
             assert Path("released").exists() and not Path("blocked").exists()
             assert call("GET", p, extension=True)[1]["state"]["position"] == 0
             call("PATCH", p, {"track": {"encoded": None}}, extension=True)

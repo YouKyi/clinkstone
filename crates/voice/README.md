@@ -164,14 +164,14 @@ one vCPU and 768 MiB. After 250 ms of warm-up, each series lasts about
 It excludes the MLS negotiations and the player. Frames are counted at the
 source callback, independently of UDP reception.
 
-| Voices | DAVE | Frames | Duration (s) | CPU time (ms) | Share of one core |
-| ---: | :--- | ---: | ---: | ---: | ---: |
-| 1 | No | 250 | 5.011 | 19.099 | 0.381% |
-| 1 | Yes | 250 | 5.009 | 19.400 | 0.387% |
-| 100 | No | 25,000 | 5.001 | 103.364 | 2.067% |
-| 100 | Yes | 25,000 | 5.006 | 149.251 | 2.981% |
-| 1,000 | No | 250,030 | 5.002 | 1,354.874 | 27.089% |
-| 1,000 | Yes | 250,000 | 5.002 | 1,683.843 | 33.664% |
+| Voices | DAVE |  Frames | Duration (s) | CPU time (ms) | Share of one core |
+| -----: | :--- | ------: | -----------: | ------------: | ----------------: |
+|      1 | No   |     250 |        5.011 |        19.099 |            0.381% |
+|      1 | Yes  |     250 |        5.009 |        19.400 |            0.387% |
+|    100 | No   |  25,000 |        5.001 |       103.364 |            2.067% |
+|    100 | Yes  |  25,000 |        5.006 |       149.251 |            2.981% |
+|  1,000 | No   | 250,030 |        5.002 |     1,354.874 |           27.089% |
+|  1,000 | Yes  | 250,000 |        5.002 |     1,683.843 |           33.664% |
 
 The machine is shared. Over three passes with no concurrent test of the work package,
 the thread at 1,000 voices used 14.341 to 27.089% of one core without DAVE and
@@ -193,14 +193,14 @@ Docker on an ARM64 machine. The Rust container also hosts the two
 fake servers and the bench. The added load is one compute loop per
 container competing with the sender. Each value is in milliseconds.
 
-| Reference buffer | Load | Rust median | Rust p99 | Rust max | Java median | Java p99 | Java max |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0 ms | None added | 19.998 | 26.876 | 61.278 | 19.886 | 27.348 | 91.102 |
-| 20 ms, raised to 400 | None added | 19.986 | 26.543 | 84.642 | 19.975 | 25.152 | 88.562 |
-| 50 ms | None added | 20.001 | 23.665 | 30.173 | 20.000 | 23.756 | 25.899 |
-| 400 ms | None added | 19.998 | 26.990 | 35.388 | 19.983 | 27.007 | 30.111 |
-| 1,000 ms | None added | 19.995 | 23.659 | 24.417 | 19.986 | 23.784 | 24.558 |
-| 400 ms | Loaded CPU | 19.984 | 42.780 | 121.186 | 19.974 | 47.957 | 154.982 |
+| Reference buffer     | Load       | Rust median | Rust p99 | Rust max | Java median | Java p99 | Java max |
+| -------------------- | ---------- | ----------: | -------: | -------: | ----------: | -------: | -------: |
+| 0 ms                 | None added |      19.998 |   26.876 |   61.278 |      19.886 |   27.348 |   91.102 |
+| 20 ms, raised to 400 | None added |      19.986 |   26.543 |   84.642 |      19.975 |   25.152 |   88.562 |
+| 50 ms                | None added |      20.001 |   23.665 |   30.173 |      20.000 |   23.756 |   25.899 |
+| 400 ms               | None added |      19.998 |   26.990 |   35.388 |      19.983 |   27.007 |   30.111 |
+| 1,000 ms             | None added |      19.995 |   23.659 |   24.417 |      19.986 |   23.784 |   24.558 |
+| 400 ms               | Loaded CPU |      19.984 |   42.780 |  121.186 |      19.974 |   47.957 |  154.982 |
 
 On a first pass, the maxima at the 20 ms setting reached
 1,096.606 ms for Rust and 1,089.812 ms for Java. This shared spike did not
@@ -222,11 +222,11 @@ response. On this run, the p99 were 65.496 ms for Rust and
 
 Versions and licenses recorded with `tools/cargo metadata --locked --format-version 1 --offline`.
 
-| License | Direct dependencies |
-| --- | --- |
-| MIT | `davey 0.2.1`, `openmls 0.8.3`, `openmls_rust_crypto 0.5.1` from the repository, `tokio 1.55.0`, `tokio-tungstenite 0.30.0`, `tracing 0.1.45` |
+| License           | Direct dependencies                                                                                                                                                                                                                                |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MIT               | `davey 0.2.1`, `openmls 0.8.3`, `openmls_rust_crypto 0.5.1` from the repository, `tokio 1.55.0`, `tokio-tungstenite 0.30.0`, `tracing 0.1.45`                                                                                                      |
 | MIT or Apache-2.0 | `aes-gcm 0.10.3`, `chacha20poly1305 0.10.1`, `crypto_secretbox 0.1.1`, `futures-util 0.3.34`, `hmac 0.12.1`, `rand 0.8.8`, `serde_json 1.0.157`, `sha2 0.10.9`, `socket2 0.6.7`, `tokio-rustls 0.26.6`, `zeroize 1.9.2`, `anyhow 1.0.105` in tests |
-| BSD-3-Clause | `subtle 2.6.1` |
+| BSD-3-Clause      | `subtle 2.6.1`                                                                                                                                                                                                                                     |
 
 The bench also uses `fake-discord` from the workspace in development. No
 new external package in the lockfile.

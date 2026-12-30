@@ -32,17 +32,17 @@ plugins:
     playlistLoadLimit: 6
 ```
 
-| Profiles | Loading | Playback and REST stream |
-|---|---|---|
-| `ANDROID_VR`, `IOS`, `ANDROID` | Videos, searches, lists and mixes | Direct URL |
-| `ANDROID_MUSIC` | Videos, searches and mixes | Direct URL |
-| `IOS_PRODUCER` | Videos without `list=` | Direct URL, AAC only |
-| `TV_SAMSUNG` | Videos without `list=` | [Protected address](#protected-addresses) |
-| `MWEB`, `WEB` | Videos, searches, lists and mixes | No |
-| `TVHTML5_SIMPLY` | Videos and searches without `list=` | No |
-| `WEBEMBEDDED` | Videos without `list=` | No |
-| `MUSIC` | Music search only | No |
-| `TV` | The plugin discards this profile at load time, YT-121 | No |
+| Profiles                       | Loading                                               | Playback and REST stream                  |
+| ------------------------------ | ----------------------------------------------------- | ----------------------------------------- |
+| `ANDROID_VR`, `IOS`, `ANDROID` | Videos, searches, lists and mixes                     | Direct URL                                |
+| `ANDROID_MUSIC`                | Videos, searches and mixes                            | Direct URL                                |
+| `IOS_PRODUCER`                 | Videos without `list=`                                | Direct URL, AAC only                      |
+| `TV_SAMSUNG`                   | Videos without `list=`                                | [Protected address](#protected-addresses) |
+| `MWEB`, `WEB`                  | Videos, searches, lists and mixes                     | No                                        |
+| `TVHTML5_SIMPLY`               | Videos and searches without `list=`                   | No                                        |
+| `WEBEMBEDDED`                  | Videos without `list=`                                | No                                        |
+| `MUSIC`                        | Music search only                                     | No                                        |
+| `TV`                           | The plugin discards this profile at load time, YT-121 | No                                        |
 
 For a single video, the source first tries the available players, then the recently rejected players, then the metadata profiles. Each group keeps its relative order. The list above starts with `TVHTML5_SIMPLY` for a search and with `ANDROID_VR` for a video at startup. The source keeps the configured order in the diagnostics even if the attempts change order. It stops the attempts on a private video. An empty search moves on to the next profile and stays empty if none finds a track, even after an incident on another profile.
 
@@ -117,14 +117,14 @@ The [replay](replay) isolates the fake HTTPS YouTube and the players from the ou
 
 Both versions pass the 14 tests, including 1,944 JSON mutations, and each answers 75 loads. The bench strictly compares the common requests after checking the known differences. It counts 279 of them for `7e11ffa8` and 294 for `cf4e0c0`.
 
-| Case | Plugin `7e11ffa8` | Tracked plugin `cf4e0c0` and Rust |
-|---|---|---|
-| `da1f471` | Dub at 128 kbit/s | Original at 80 kbit/s. An audio description leaves the default track. |
-| `b86c840` | No track with the new WEB blocks | Two `lockupViewModel` pages, track at index 1 selected. The `pageHeaderRenderer` header is also recognized. |
-| `4f8f4c7` | First live stream request with `range=0-11862014` when `rn` is missing | First request with `rn=0`, without a range. |
-| `3db6a04` | Keeps `rn=27` | Same value kept. Both live streams reach `sq=13` then `14`. |
-| `62046cd` | First empty result is final | Next attempt, then return of the first useful response or of the empty result. |
-| `85c8491` | Fails on the missing title | Falls back to `microformat`, then `Unknown title` and `Unknown artist` if needed. |
+| Case      | Plugin `7e11ffa8`                                                      | Tracked plugin `cf4e0c0` and Rust                                                                           |
+| --------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `da1f471` | Dub at 128 kbit/s                                                      | Original at 80 kbit/s. An audio description leaves the default track.                                       |
+| `b86c840` | No track with the new WEB blocks                                       | Two `lockupViewModel` pages, track at index 1 selected. The `pageHeaderRenderer` header is also recognized. |
+| `4f8f4c7` | First live stream request with `range=0-11862014` when `rn` is missing | First request with `rn=0`, without a range.                                                                 |
+| `3db6a04` | Keeps `rn=27`                                                          | Same value kept. Both live streams reach `sq=13` then `14`.                                                 |
+| `62046cd` | First empty result is final                                            | Next attempt, then return of the first useful response or of the empty result.                              |
+| `85c8491` | Fails on the missing title                                             | Falls back to `microformat`, then `Unknown title` and `Unknown artist` if needed.                           |
 
 **Three other differences between the JARs** appear on the bench. It names them explicitly.
 
@@ -140,14 +140,14 @@ A dropped connection at 8,192 bytes followed by a rejection makes both JARs star
 
 The measurement starts at the playback request after loading. The fake site timestamps the sending of the first byte. The consumer measures the first Opus packet. Each container uses one processor. After a warm-up, the table gives the median of five playbacks for the explicit replay of `7e11ffa8`.
 
-| Scenario | First byte sent (ms) | First packet (ms) |
-|---|---:|---:|
-| Java, VR, new manager | 154.357 | 155.463 |
-| Java, VR, reused manager | 49.163 | 49.770 |
-| Rust, VR, no cache | 46.336 | 46.879 |
-| Rust, VR, with cache | 2.101 | 2.506 |
-| Rust, full list, TV load then VR playback | 46.201 | 47.130 |
-| Rust, full list, VR load and playback | 3.545 | 3.835 |
+| Scenario                                  | First byte sent (ms) | First packet (ms) |
+| ----------------------------------------- | -------------------: | ----------------: |
+| Java, VR, new manager                     |              154.357 |           155.463 |
+| Java, VR, reused manager                  |               49.163 |            49.770 |
+| Rust, VR, no cache                        |               46.336 |            46.879 |
+| Rust, VR, with cache                      |                2.101 |             2.506 |
+| Rust, full list, TV load then VR playback |               46.201 |            47.130 |
+| Rust, full list, VR load and playback     |                3.545 |             3.835 |
 
 To isolate the cost of rejections, each pair of tracks uses a new source with the full list. The fake site rejects VR twice and gives the same Opus signal to IOS. On the first opening the player renews VR then moves to IOS. The next one loads and opens directly on IOS. The medians of five pairs go from **95.728 to 3.136 ms** with this bench and from **95.749 to 3.258 ms** with the other JAR. The test checks the profiles actually requested, the return to the initial order when all fail and the 600 s delay on a simulated clock. These local figures do not predict the Internet delay.
 
@@ -167,13 +167,13 @@ The budget is two minutes, preparation included. The exit code is 0 if Rust retu
 
 **22 cases in 24.7 s, no relative loss.** The four lines that deliver audio use AAC `itag=140`, HTTP 200 and 500 packets per player. The cells give the first-packet delays in milliseconds, in the order of the two books.
 
-| Profile | Plugin `7e11ffa8` | Rust |
-|---|---|---|
-| `IOS` | 728.3 / 431.8 | 101.4 / 514.9 |
-| Full list | 1,216.2 / 1,548.3. One 403 before each success | 380.9 / 523.5. Two 403s on the first book, none on the second |
-| `ANDROID_VR` | Opus 251, one 403 per book, zero packets | Opus 251, two 403s per book, zero packets |
-| `ANDROID`, `ANDROID_MUSIC` | Zero packets, no code from the audio server | Same |
-| `MUSIC`, `MWEB`, `TV`, `TVHTML5_SIMPLY`, `WEB`, `WEBEMBEDDED` | Zero packets, no code from the audio server | Profiles without playback, zero packets |
+| Profile                                                       | Plugin `7e11ffa8`                              | Rust                                                          |
+| ------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------- |
+| `IOS`                                                         | 728.3 / 431.8                                  | 101.4 / 514.9                                                 |
+| Full list                                                     | 1,216.2 / 1,548.3. One 403 before each success | 380.9 / 523.5. Two 403s on the first book, none on the second |
+| `ANDROID_VR`                                                  | Opus 251, one 403 per book, zero packets       | Opus 251, two 403s per book, zero packets                     |
+| `ANDROID`, `ANDROID_MUSIC`                                    | Zero packets, no code from the audio server    | Same                                                          |
+| `MUSIC`, `MWEB`, `TV`, `TVHTML5_SIMPLY`, `WEB`, `WEBEMBEDDED` | Zero packets, no code from the audio server    | Profiles without playback, zero packets                       |
 
 For VR, [the range test](../../../../docs/inventory/50-youtube.md#12-unchecked-points) established that the server delivers only about the first megabyte and rejects more distant chunks. Both players request the range `0-11862014` from the start. They therefore receive a 403 before the first packet. The daily check reproduces this rejection from the start. It does not redo the search for the limit.
 

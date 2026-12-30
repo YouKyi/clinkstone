@@ -1,20 +1,24 @@
 // One in-memory queue per player. The bot stays alive during the restart.
 // Build Shoukaku with resumeByLibrary: false to keep a single owner.
 module.exports = function queue(player, tracks, onError) {
-    if (tracks.length > 50 || tracks.some(t => !t.encoded || t.encoded.length > 65536))
+    if (tracks.length > 50 || tracks.some((t) => !t.encoded || t.encoded.length > 65536))
         throw new RangeError("Queue too large or invalid track")
-    const pending = tracks.map(t => ({encoded: t.encoded, live: t.info.isStream || !t.info.isSeekable}))
+    const pending = tracks.map((t) => ({ encoded: t.encoded, live: t.info.isStream || !t.info.isSeekable }))
     let position = 0
     let session
     async function play() {
         if (!pending.length) return
-        const {encoded, live} = pending[0]
+        const { encoded, live } = pending[0]
         // The new server must also receive the voice connection from Discord.
-        await player.playTrack({track: {encoded}, position: live ? 0 : position,
-            voice: player.data.playerOptions.voice}, true)
+        await player.playTrack(
+            { track: { encoded }, position: live ? 0 : position, voice: player.data.playerOptions.voice },
+            true
+        )
     }
-    player.on("update", ({state}) => { if (pending.length) position = state.position })
-    player.on("end", ({reason}) => {
+    player.on("update", ({ state }) => {
+        if (pending.length) position = state.position
+    })
+    player.on("end", ({ reason }) => {
         if (reason !== "finished" && reason !== "loadFailed") return
         pending.shift()
         position = 0

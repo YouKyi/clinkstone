@@ -6,8 +6,11 @@ from unittest.mock import patch
 from watch import main, probe, update
 
 state = {}
+
+
 def tick(i, code):
     return update(state, "youtube", code, i * 21600)
+
 
 assert not tick(1, 1)
 assert not tick(1, 1)
@@ -29,9 +32,13 @@ assert "youtube/real" in tick(16, 2)
 assert not update(state, "soundcloud", 1, 21600)
 
 # Each run starts again from the file and the recipient only receives the transitions.
-with TemporaryDirectory(dir=".") as directory, patch.dict(os.environ, STATE_DIRECTORY=directory), \
-        patch("sys.argv", ["watch.py", "notifier"]), patch("watch.time.time") as now, \
-        patch("watch.subprocess.run") as run:
+with (
+    TemporaryDirectory(dir=".") as directory,
+    patch.dict(os.environ, STATE_DIRECTORY=directory),
+    patch("sys.argv", ["watch.py", "notifier"]),
+    patch("watch.time.time") as now,
+    patch("watch.subprocess.run") as run,
+):
     for i, status in enumerate([1, 1, 1, 1, 0, 0], 1):
         now.return_value = i * 21600
         rows = '{"site":"youtube","code":%d}\n{"site":"soundcloud","code":0}' % status

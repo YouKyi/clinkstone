@@ -33,9 +33,7 @@ def emit(**row):
 
 
 def run(*args, timeout=30):
-    return subprocess.run(
-        args, check=True, stdout=subprocess.PIPE, text=True, timeout=timeout
-    ).stdout.strip()
+    return subprocess.run(args, check=True, stdout=subprocess.PIPE, text=True, timeout=timeout).stdout.strip()
 
 
 def docker(*args, **kw):
@@ -221,9 +219,7 @@ def boot(image, name, side, folder, voice, small_buffer):
     while time.monotonic() - start < 65:
         conn = http.client.HTTPConnection(ip, 2333, timeout=1)
         try:
-            conn.request(
-                "GET", "/version", headers={"Authorization": os.environ["LAVALINK_SERVER_PASSWORD"]}
-            )
+            conn.request("GET", "/version", headers={"Authorization": os.environ["LAVALINK_SERVER_PASSWORD"]})
             r = conn.getresponse()
             if r.status == 200 and r.read(64).strip() == b"4.3.0":
                 break
@@ -250,10 +246,7 @@ def snapshot(proc, group):
         fd=len(list((proc / "fd").iterdir())),
         memory=int((group / "memory.current").read_text()),
         peak=int((group / "memory.peak").read_text()),
-        parts={
-            k: int(stat[k])
-            for k in ("anon", "file", "kernel", "sock", "kernel_stack", "pagetables", "slab")
-        },
+        parts={k: int(stat[k]) for k in ("anon", "file", "kernel", "sock", "kernel_stack", "pagetables", "slab")},
     )
 
 
@@ -405,9 +398,7 @@ def measure(name, side, proc, group, case, quick, profiling, inspect_tcp=False, 
         except subprocess.TimeoutExpired:
             p.kill()
             raise
-    row = next(
-        (json.loads(s.split("MEASURE ", 1)[1]) for s in output.splitlines() if "MEASURE " in s), {}
-    )
+    row = next((json.loads(s.split("MEASURE ", 1)[1]) for s in output.splitlines() if "MEASURE " in s), {})
     row.update(load_before=load, load_after=os.getloadavg())
     if shared:
         elapsed = time.monotonic() - start
@@ -432,27 +423,27 @@ def measure(name, side, proc, group, case, quick, profiling, inspect_tcp=False, 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--side", choices=SIDES, action="append")
-    thresholds = [
-        f"{mode}:{n}" for mode in THRESHOLDS for n in (*range(5, 71, 5), "threshold") if n != 25
-    ]
-    parser.add_argument("--case", choices=CASES + thresholds + ["soak", "wav:1", "block:0", "block:25"], action="append")
+    thresholds = [f"{mode}:{n}" for mode in THRESHOLDS for n in (*range(5, 71, 5), "threshold") if n != 25]
     parser.add_argument(
-        "--phase", choices=("quick", "full", "soak", "cycles", "profile", "all"), default="all"
+        "--case", choices=CASES + thresholds + ["soak", "wav:1", "block:0", "block:25"], action="append"
     )
+    parser.add_argument("--phase", choices=("quick", "full", "soak", "cycles", "profile", "all"), default="all")
     parser.add_argument(
-        "--allow-host-containers", action="store_true",
+        "--allow-host-containers",
+        action="store_true",
         help="tolerate containers outside lvrs- and measure the host noise",
     )
     parser.add_argument("--latency", action="store_true", help="delay the HTTP site packets by 100 ms")
     parser.add_argument("--run", type=int, choices=(1, 2, 3), help="resume one run of --phase full")
-    parser.add_argument("--pairs", type=int, nargs=2, metavar=("FIRST", "LAST"),
-                        help="compare lvrs-before:local and lvrs-after:local on the given pairs")
     parser.add_argument(
-        "--prepared", action="store_true", help="lvrs-measure-*:local images already built"
+        "--pairs",
+        type=int,
+        nargs=2,
+        metavar=("FIRST", "LAST"),
+        help="compare lvrs-before:local and lvrs-after:local on the given pairs",
     )
-    parser.add_argument(
-        "--small-buffer", action="store_true", help="profile with TCP receive capped at 256 KiB"
-    )
+    parser.add_argument("--prepared", action="store_true", help="lvrs-measure-*:local images already built")
+    parser.add_argument("--small-buffer", action="store_true", help="profile with TCP receive capped at 256 KiB")
     args = parser.parse_args()
     search = {case.split(":")[0] for case in args.case or [] if case.endswith(":threshold")}
     if search:
@@ -465,8 +456,12 @@ def main():
     cases = args.case or CASES
     if args.pairs:
         first, last = args.pairs
-        if not (1 <= first <= last <= first + 9) or not args.prepared or not args.case or search or (
-            args.side or args.run or args.phase != "all" or "soak" in cases
+        if (
+            not (1 <= first <= last <= first + 9)
+            or not args.prepared
+            or not args.case
+            or search
+            or (args.side or args.run or args.phase != "all" or "soak" in cases)
         ):
             parser.error("--pairs expects 1 to 10 consecutive pairs, --prepared and fixed --case")
         sides = ["before", "after"]
@@ -545,7 +540,7 @@ def main():
         for phase, number, order, selection in plans
         for side in order
     )
-    print(f"Estimate excluding build and retries: {estimate/60:.1f} min", file=sys.stderr)
+    print(f"Estimate excluding build and retries: {estimate / 60:.1f} min", file=sys.stderr)
     os.chdir(ROOT)
     os.sched_setaffinity(0, {1, 2, 3})
     name = "lvrs-measure-" + secrets.token_hex(4)
@@ -578,9 +573,7 @@ def main():
                 docker("pull", REF, timeout=180)
                 stack.callback(docker, "image", "rm", REF)
         for side in sides:
-            image, size = docker(
-                "image", "inspect", "--format", "{{.Id}} {{.Size}}", images[side]
-            ).split()
+            image, size = docker("image", "inspect", "--format", "{{.Id}} {{.Size}}", images[side]).split()
             if side == "reference" and image != docker("image", "inspect", "--format", "{{.Id}}", REF):
                 sys.exit("Official image differs from the expected digest")
             emit(side=side, image=image, bytes=int(size))
@@ -634,9 +627,7 @@ def main():
                 *extra,
             )
             stack.callback(docker, "rm", "-f", cid)
-        voice = docker(
-            "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", name + "-bench"
-        )
+        voice = docker("inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", name + "-bench")
         docker(
             "exec",
             name + "-site",
@@ -650,13 +641,38 @@ def main():
         if args.latency:
             # Only the fake site's network gets the queueing discipline. The server keeps its capabilities empty.
             docker(
-                "run", "--rm", "--name", name + "-delay", "--network", "container:" + name + "-site",
-                "--cpuset-cpus", "3", "--memory", "128m", "--log-driver", "none",
-                "--cap-drop", "ALL", "--cap-add", "NET_ADMIN", images["tools"],
-                "tc", "qdisc", "add", "dev", "eth0", "root", "netem", "delay", "100ms",
+                "run",
+                "--rm",
+                "--name",
+                name + "-delay",
+                "--network",
+                "container:" + name + "-site",
+                "--cpuset-cpus",
+                "3",
+                "--memory",
+                "128m",
+                "--log-driver",
+                "none",
+                "--cap-drop",
+                "ALL",
+                "--cap-add",
+                "NET_ADMIN",
+                images["tools"],
+                "tc",
+                "qdisc",
+                "add",
+                "dev",
+                "eth0",
+                "root",
+                "netem",
+                "delay",
+                "100ms",
             )
             sample = docker(
-                "exec", name + "-bench", "python3", "-c",
+                "exec",
+                name + "-bench",
+                "python3",
+                "-c",
                 """import socket, time
 addr = socket.gethostbyname("site.test")
 for _ in range(3):
@@ -696,8 +712,24 @@ for _ in range(3):
                         time.sleep(15)
                         emit(before=snapshot(proc, group))
                     if phase == "cycles":
-                        docker("exec", name + "-site", "ffmpeg", "-v", "error", "-nostdin", "-y",
-                               "-i", "tone.wav", "-t", "1.5", "-c:a", "libopus", "-b:a", "96k", "long.ogg")
+                        docker(
+                            "exec",
+                            name + "-site",
+                            "ffmpeg",
+                            "-v",
+                            "error",
+                            "-nostdin",
+                            "-y",
+                            "-i",
+                            "tone.wav",
+                            "-t",
+                            "1.5",
+                            "-c:a",
+                            "libopus",
+                            "-b:a",
+                            "96k",
+                            "long.ogg",
+                        )
                         emit(before=snapshot(proc, group))
                     work = list(selection)
                     while work:

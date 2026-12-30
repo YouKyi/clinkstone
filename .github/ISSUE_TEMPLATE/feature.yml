@@ -1,0 +1,39 @@
+name: Idea
+description: Suggest a feature, a source or a change
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: The need
+      description: What you want to do and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: How it could work, with an example of a request, a setting or a command if you have one.
+  - type: dropdown
+    id: existing
+    attributes:
+      label: Does it already exist elsewhere?
+      options:
+        - I do not know
+        - In Lavalink
+        - In a Lavalink plugin
+        - "No"
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      description: The documentation or the plugin, if there is one.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Your help
+      options:
+        - label: I can work on it.
+        - label: I can test it.

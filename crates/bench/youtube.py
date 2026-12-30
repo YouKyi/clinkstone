@@ -1,4 +1,5 @@
 """REST comparison and fake TLS site of the youtube profile, on an internal Docker network."""
+
 from http.client import HTTPConnection
 from pathlib import Path
 import json
@@ -54,7 +55,7 @@ class Handler(fake.Handler):
                 try:
                     for _ in range(size // 16384):
                         self.wfile.write(bytes(16384))
-                        time.sleep(.02)
+                        time.sleep(0.02)
                 except (ConnectionError, ssl.SSLError):
                     Path("cancel-closed").touch()
                 return
@@ -67,12 +68,46 @@ def serve():
     for name in ("tv", "vr"):
         data[name].update(clientId="fake", clientSecret="fake")
     config.write_text(json.dumps(data))
-    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=8:sample_rate=48000",
-                    "-ac", "2", "-c:a", "libopus", "-b:a", "128k", "-frame_duration", "20", "tone.webm"],
-                   check=True, timeout=20)
-    subprocess.run(["ffmpeg","-v","error","-i","tone.wav","-t","1","-c:a","aac",
-                    "-movflags","+empty_moov+default_base_moof+frag_keyframe+global_sidx","segment.mp4"],
-                   check=True,timeout=20)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=8:sample_rate=48000",
+            "-ac",
+            "2",
+            "-c:a",
+            "libopus",
+            "-b:a",
+            "128k",
+            "-frame_duration",
+            "20",
+            "tone.webm",
+        ],
+        check=True,
+        timeout=20,
+    )
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            "tone.wav",
+            "-t",
+            "1",
+            "-c:a",
+            "aac",
+            "-movflags",
+            "+empty_moov+default_base_moof+frag_keyframe+global_sidx",
+            "segment.mp4",
+        ],
+        check=True,
+        timeout=20,
+    )
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain("site.crt", "site.key")
     with fake.ThreadingHTTPServer(("rust", 443), Handler) as server:
@@ -134,7 +169,7 @@ def info(mode):
                 _, data = request(host, "/v4/info")
                 break
             except OSError:
-                time.sleep(.5)
+                time.sleep(0.5)
         else:
             raise TimeoutError(host)
         for key in ("buildTime", "git", "jvm"):
@@ -186,9 +221,13 @@ def rest():
         both(path, 400, "{")
         both(path, 415, "{}", mime="text/plain")
     for case, suffix, status in [
-        ("raw", "?withClient=android_vr&itag=251", 200), ("partial", "?withClient=ANDROID_VR", 400),
-        ("unknown", "?withClient=unknown", 400), ("itag", "?withClient=ANDROID_VR&itag=999", 400),
-        ("invalid", "?itag=x", 400), ("private", "", 400)]:
+        ("raw", "?withClient=android_vr&itag=251", 200),
+        ("partial", "?withClient=ANDROID_VR", 400),
+        ("unknown", "?withClient=unknown", 400),
+        ("itag", "?withClient=ANDROID_VR&itag=999", 400),
+        ("invalid", "?itag=x", 400),
+        ("private", "", 400),
+    ]:
         fake.STATE.write_text(case)
         both(stream + suffix, status)
     metrics = request(RUST, "/metrics?name[]=lavalink_youtube_client_results_total")
@@ -204,7 +243,7 @@ def rest():
     for _ in range(60):
         if Path("cancel-closed").exists():
             break
-        time.sleep(.05)
+        time.sleep(0.05)
     else:
         raise AssertionError("upstream read still open after disconnect")
     print("YT-410, 442–448, 450–453 and counters checked", flush=True)
@@ -215,8 +254,13 @@ def full_probes(binary, env):
         label = "full/" + case
         fake.STATE.write_text(label)
         start = time.monotonic()
-        p = subprocess.run([binary, "check", "--full", "youtube=" + tracks], cwd="/opt/Lavalink",
-                           env=dict(env, PLUGINS_YOUTUBE_CLIENTS=clients), capture_output=True, timeout=16)
+        p = subprocess.run(
+            [binary, "check", "--full", "youtube=" + tracks],
+            cwd="/opt/Lavalink",
+            env=dict(env, PLUGINS_YOUTUBE_CLIENTS=clients),
+            capture_output=True,
+            timeout=16,
+        )
         rows = [json.loads(line) for line in p.stdout.splitlines()]
         assert not p.stderr and p.returncode == code and len(rows) == len(tracks.split(",")), (case, rows)
         calls = [json.loads(line) for line in Path("requests").read_text().splitlines()]
@@ -232,7 +276,7 @@ def full_probes(binary, env):
         assert profiles.count("ANDROID_MUSIC") == profiles.count("ANDROID") == 1, profiles
         assert profiles[-1] == row["profile"] == "IOS", profiles
         assert row["recoveries"] == 1 and 8 <= row["seconds"] <= 8.04
-        incident, = row["interruptions"]
+        (incident,) = row["interruptions"]
         assert incident["status"] == 403 and incident["outcome"] == "success"
         offsets = [int(r["range"][0].split("-")[0]) for r in calls if r["path"] == "/audio"]
         assert offsets == ([0, 0, 0] if case == "profiles-open" else [0, 8192, 8192, 8192]), offsets
@@ -242,7 +286,7 @@ def full_probes(binary, env):
         assert sum(r["path"].endswith("/player") for r in calls) == attempts
         assert sum(r["path"] == "/audio" for r in calls) == attempts
         assert row["expected"] == 8 and row["profile"] == clients and row["code"] == code
-        incident, = row["interruptions"]
+        (incident,) = row["interruptions"]
         assert incident["cause"] == "http" and incident["status"] == 403
         assert incident["outcome"] == ("failed" if code else "success")
         assert incident["seconds"] == 0 and incident["durationMs"] >= 1000
@@ -260,7 +304,7 @@ def full_probes(binary, env):
     assert all(r["recoveries"] == 0 and r["interruptions"] == [] for r in rows)
     (row,), _, _ = run("cut", 0)
     assert row["recoveries"] == 1 and 8 <= row["seconds"] <= 8.04
-    incident, = row["interruptions"]
+    (incident,) = row["interruptions"]
     assert incident["cause"] in ("reset", "eof") and incident["outcome"] == "success"
     assert "http://" not in str(row) and "https://" not in str(row)
 
@@ -272,34 +316,62 @@ def probes(binary, env):
     assert "guild_id" not in rows and "_created" not in rows and fake.ID not in rows
     env = dict(env, PLUGINS_YOUTUBE_CLIENTS="IOS", LAVALINK_SERVER_TIMEOUTS_SOCKETTIMEOUTMS="600")
     full_probes(binary, env)
+
     def run(site, case, stage, reason, code, tracks):
         fake.STATE.write_text(case)
         Path("active").write_text(case)
-        p = subprocess.run([binary, "check", site + "=" + tracks], cwd="/opt/Lavalink", env=env,
-                           capture_output=True, timeout=12)
+        p = subprocess.run(
+            [binary, "check", site + "=" + tracks], cwd="/opt/Lavalink", env=env, capture_output=True, timeout=12
+        )
         assert not p.stderr and env["LAVALINK_SERVER_PASSWORD"].encode() not in p.stdout
         result = json.loads(p.stdout)
-        assert p.returncode == code and result == dict(site=site, stage=stage, reason=reason,
-                profile="IOS" if site == "youtube" else site, code=code), (case, result)
+        assert p.returncode == code and result == dict(
+            site=site, stage=stage, reason=reason, profile="IOS" if site == "youtube" else site, code=code
+        ), (case, result)
         print(site, case, stage, reason, code, flush=True)
+
     for case, stage, reason, code in [
-        ("no-status", "load", "changed", 1), ("gate-all", "open", "denied", 1),
-        ("http", "load", "limited", 2), ("timeout", "search", "network", 2),
-        ("disconnect", "search", "network", 2), ("private", "load", "denied", 2),
-        ("deleted", "load", "missing", 2), ("eight-seconds", "play", "unavailable", 1),
+        ("no-status", "load", "changed", 1),
+        ("gate-all", "open", "denied", 1),
+        ("http", "load", "limited", 2),
+        ("timeout", "search", "network", 2),
+        ("disconnect", "search", "network", 2),
+        ("private", "load", "denied", 2),
+        ("deleted", "load", "missing", 2),
+        ("eight-seconds", "play", "unavailable", 1),
     ]:
         run("youtube", case, stage, reason, code, fake.ID + "," + fake.B)
     assert Path("second-tried").exists()
     fake.WEBM.rename("short.webm")
     try:
-        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=11:sample_rate=48000",
-                        "-ac", "2", "-c:a", "libopus", "tone.webm"], check=True, timeout=15)
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=duration=11:sample_rate=48000",
+                "-ac",
+                "2",
+                "-c:a",
+                "libopus",
+                "tone.webm",
+            ],
+            check=True,
+            timeout=15,
+        )
         run("youtube", "first-missing", "play", None, 0, fake.ID + "," + fake.B)
         run("youtube", "gate", "play", None, 0, fake.ID + "," + fake.B)
     finally:
         Path("short.webm").replace(fake.WEBM)
-    for case, reason, code in [("missing", "missing", 2), ("forbidden", "denied", 2),
-                               ("limit", "limited", 2), ("fail", "unavailable", 1)]:
+    for case, reason, code in [
+        ("missing", "missing", 2),
+        ("forbidden", "denied", 2),
+        ("limit", "limited", 2),
+        ("fail", "unavailable", 1),
+    ]:
         run("soundcloud", case, "load", reason, code, f"a/{case},b/{case}")
 
 
@@ -309,8 +381,10 @@ def check(mode):
     if mode == "load":
         env.update(PLUGINS_YOUTUBE_DIRECTORY="/data", METRICS_PROMETHEUS_ENABLED="true")
     else:
-        env.update(LAVALINK_PLUGINSDIR="/unused", LAVALINK_PLUGINS_0_DEPENDENCY=
-                   "dev.lavalink.youtube:youtube-plugin:7e11ffa8e378047f92cf6f61306be769d3bddb80")
+        env.update(
+            LAVALINK_PLUGINSDIR="/unused",
+            LAVALINK_PLUGINS_0_DEPENDENCY="dev.lavalink.youtube:youtube-plugin:7e11ffa8e378047f92cf6f61306be769d3bddb80",
+        )
     with open("/tmp/server.log", "w+b") as log:
         rust = subprocess.Popen([binary], cwd="/opt/Lavalink", env=env, stdout=log, stderr=log)
         try:
@@ -332,13 +406,19 @@ def check(mode):
                 fake.STATE.write_text("play")
                 default = subprocess.Popen([binary], cwd="/tmp", stdout=log, stderr=log)
                 try:
-                    subprocess.run([binary.with_name("tests"), "--ignored", "--nocapture", "--exact", "youtube"],
-                                   timeout=75, check=True)
+                    subprocess.run(
+                        [binary.with_name("tests"), "--ignored", "--nocapture", "--exact", "youtube"],
+                        timeout=75,
+                        check=True,
+                    )
                 finally:
                     default.terminate()
                     default.wait(timeout=10)
-                subprocess.run([binary.with_name("tests"), "--ignored", "--nocapture", "--exact", "outages::live"],
-                               timeout=40, check=True)
+                subprocess.run(
+                    [binary.with_name("tests"), "--ignored", "--nocapture", "--exact", "outages::live"],
+                    timeout=40,
+                    check=True,
+                )
                 fake.STATE.write_text("play")
                 probes(binary, env)
                 rest()

@@ -1,4 +1,5 @@
 """Fake catalog of the internal Docker bench. Two fixed signals, without outbound network."""
+
 import io
 import json
 import math
@@ -16,17 +17,18 @@ def tone(hz, seconds=4):
     with wave.open(data, "wb") as writer:
         writer.setparams((1, 2, 48000, 0, "NONE", ""))
         sample = struct.Struct("<h")
-        second = b"".join(sample.pack(round(4000 * math.sin(2 * math.pi * hz * i / 48000)))
-                          for i in range(48000))
+        second = b"".join(sample.pack(round(4000 * math.sin(2 * math.pi * hz * i / 48000))) for i in range(48000))
         writer.writeframes(second * seconds)
     return data.getvalue()
 
 
-TRACKS = [{"id": "1", "title": "Signal La", "file": "la", "ms": 4000},
-          {"id": "2", "title": "Signal Mi", "file": "mi", "ms": 4000},
-          # Same declared duration as the title, with only 11 s of signal on the bench.
-          {"id": "3", "title": "USAT22204901", "file": "hls", "ms": 173000},
-          {"id": "4", "title": "Miroir", "file": "mirror", "ms": 173000}]
+TRACKS = [
+    {"id": "1", "title": "Signal La", "file": "la", "ms": 4000},
+    {"id": "2", "title": "Signal Mi", "file": "mi", "ms": 4000},
+    # Same declared duration as the title, with only 11 s of signal on the bench.
+    {"id": "3", "title": "USAT22204901", "file": "hls", "ms": 173000},
+    {"id": "4", "title": "Miroir", "file": "mirror", "ms": 173000},
+]
 MEDIA = {"/audio/la.wav": tone(440), "/audio/mi.wav": tone(660)}
 
 
@@ -44,16 +46,23 @@ class Site(BaseHTTPRequestHandler):
             data, mime = Path("/song.html").read_bytes(), "text/html"
         elif self.path.endswith("/master") and self.headers.get("X-Demo") == "example":
             uri = {"/variant/master": "http://other.test/list", "/hls/master": "/hls/a.m3u8"}.get(self.path, "list")
-            data, mime = f"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n{uri}\n".encode(), "application/vnd.apple.mpegurl"
+            data, mime = (
+                f"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000\n{uri}\n".encode(),
+                "application/vnd.apple.mpegurl",
+            )
         elif (self.path.endswith("/list") or self.path == "/hls/a.m3u8") and self.headers.get("X-Demo") == "example":
-            uri = {"/outside/list":"http://other.test/part", "/internal/list":"/internal"}.get(self.path, "part")
+            uri = {"/outside/list": "http://other.test/part", "/internal/list": "/internal"}.get(self.path, "part")
             key = '#EXT-X-KEY:METHOD=AES-128,URI="key"\n' if self.path == "/encrypted/list" else ""
             data, mime = f"#EXTM3U\n{key}#EXTINF:0,\n{uri}\n#EXT-X-ENDLIST\n".encode(), "application/vnd.apple.mpegurl"
         elif self.path in ("/hls/part", "/cut/part") and self.headers.get("X-Demo") == "example":
             if "ts" not in MEDIA:
                 MEDIA["ts"] = subprocess.run(
                     ["ffmpeg", "-v", "error", "-i", "pipe:0", "-ac", "2", "-c:a", "aac", "-f", "mpegts", "pipe:1"],
-                    input=tone(440, 11), stdout=subprocess.PIPE, timeout=10, check=True).stdout
+                    input=tone(440, 11),
+                    stdout=subprocess.PIPE,
+                    timeout=10,
+                    check=True,
+                ).stdout
             data, mime = MEDIA["ts"], "video/mp2t"
         elif self.path in MEDIA and self.headers.get("X-Demo") == "example":
             data, mime = MEDIA[self.path], "audio/wav"
@@ -78,21 +87,26 @@ class Site(BaseHTTPRequestHandler):
         start = 0
         if "Range" in self.headers:
             value = self.headers["Range"]
-            if not (value.startswith("bytes=") and value.endswith("-")
-                    and value[6:-1].isascii() and value[6:-1].isdigit()
-                    and len(value) < 20 and int(value[6:-1]) < len(data)):
+            if not (
+                value.startswith("bytes=")
+                and value.endswith("-")
+                and value[6:-1].isascii()
+                and value[6:-1].isdigit()
+                and len(value) < 20
+                and int(value[6:-1]) < len(data)
+            ):
                 self.send_error(416)
                 return
             start = int(value[6:-1])
             self.send_response(206)
-            self.send_header("Content-Range", f"bytes {start}-{len(data)-1}/{len(data)}")
+            self.send_header("Content-Range", f"bytes {start}-{len(data) - 1}/{len(data)}")
         else:
             self.send_response(200)
         self.send_header("Content-Type", mime)
         self.send_header("Content-Length", str(len(data) - start))
         self.end_headers()
         if self.path == "/cut/part" and not start:
-            self.wfile.write(data[:len(data)//2])
+            self.wfile.write(data[: len(data) // 2])
             self.close_connection = True
         else:
             self.wfile.write(data[start:])

@@ -1,15 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "enabledManagers": [
-    "custom.regex",
-    "cargo",
-    "docker-compose",
-    "dockerfile",
-    "github-actions"
-  ],
-  "baseBranchPatterns": [
-    "dev"
-  ],
+  "enabledManagers": ["custom.regex", "cargo", "docker-compose", "dockerfile", "github-actions", "pre-commit"],
+  "baseBranchPatterns": ["dev"],
   "automerge": false,
   "osvVulnerabilityAlerts": true,
   "separateMajorMinor": false,
@@ -17,58 +9,38 @@
   "customManagers": [
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^crates\\/bench\\/upstream\\.txt$/"
-      ],
-      "matchStrings": [
-        "(?<depName>[\\w-]+/[\\w-]+) (?<currentValue>v?\\d+\\.\\d+\\.\\d+(?:/cpp)?) "
-      ],
+      "managerFilePatterns": ["/^crates\\/bench\\/upstream\\.txt$/"],
+      "matchStrings": ["(?<depName>[\\w-]+/[\\w-]+) (?<currentValue>v?\\d+\\.\\d+\\.\\d+(?:/cpp)?) "],
       "datasourceTemplate": "git-tags",
       "packageNameTemplate": "https://github.com/{{{depName}}}"
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^crates\\/bench\\/upstream\\.txt$/"
-      ],
-      "matchStrings": [
-        "(?<depName>[\\w-]+/[\\w-]+) \\S+ (?<currentDigest>[a-f0-9]{40})"
-      ],
+      "managerFilePatterns": ["/^crates\\/bench\\/upstream\\.txt$/"],
+      "matchStrings": ["(?<depName>[\\w-]+/[\\w-]+) \\S+ (?<currentDigest>[a-f0-9]{40})"],
       "packageNameTemplate": "https://github.com/{{{depName}}}",
       "datasourceTemplate": "git-refs"
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^crates\\/bench\\/assembly$/"
-      ],
-      "matchStrings": [
-        "youtube-plugin[-:](?<currentValue>\\d+\\.\\d+\\.\\d+)"
-      ],
+      "managerFilePatterns": ["/^crates\\/bench\\/assembly$/"],
+      "matchStrings": ["youtube-plugin[-:](?<currentValue>\\d+\\.\\d+\\.\\d+)"],
       "depNameTemplate": "lavalink-devs/youtube-source",
       "datasourceTemplate": "git-tags",
       "packageNameTemplate": "https://github.com/lavalink-devs/youtube-source"
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^crates\\/(?:bench\\/assembly|sources\\/reference\\/lavasrc\\/check)$/"
-      ],
-      "matchStrings": [
-        "lavasrc-plugin[-:](?<currentValue>\\d+\\.\\d+\\.\\d+)"
-      ],
+      "managerFilePatterns": ["/^crates\\/(?:bench\\/assembly|sources\\/reference\\/lavasrc\\/check)$/"],
+      "matchStrings": ["lavasrc-plugin[-:](?<currentValue>\\d+\\.\\d+\\.\\d+)"],
       "depNameTemplate": "topi314/LavaSrc",
       "datasourceTemplate": "git-tags",
       "packageNameTemplate": "https://github.com/topi314/LavaSrc"
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^crates\\/(?:media|sources)\\/reference\\/(?:youtube\\/)?Dockerfile$/"
-      ],
-      "matchStrings": [
-        "lavaplayer-(?:natives-)?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.jar"
-      ],
+      "managerFilePatterns": ["/^crates\\/(?:media|sources)\\/reference\\/(?:youtube\\/)?Dockerfile$/"],
+      "matchStrings": ["lavaplayer-(?:natives-)?(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.jar"],
       "depNameTemplate": "lavalink-devs/lavaplayer",
       "datasourceTemplate": "git-tags",
       "packageNameTemplate": "https://github.com/lavalink-devs/lavaplayer"
@@ -88,9 +60,7 @@
     },
     {
       "customType": "regex",
-      "managerFilePatterns": [
-        "/^tools\\/scan$/"
-      ],
+      "managerFilePatterns": ["/^tools\\/scan$/"],
       "matchStrings": [
         "=(?<depName>[a-z0-9./-]+):(?<currentValue>v?\\d+\\.\\d+\\.\\d+)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
@@ -100,97 +70,62 @@
   "packageRules": [
     {
       "description": "The optional JVM loads plugins made for Lavalink 4.3.0: it keeps the Java version of its official image.",
-      "matchPackageNames": [
-        "eclipse-temurin"
-      ],
+      "matchPackageNames": ["eclipse-temurin"],
       "allowedVersions": "/^17[.-]/"
     },
     {
       "description": "The benches follow pinned references, already picked up by the expressions above.",
-      "matchManagers": [
-        "dockerfile"
-      ],
-      "matchFileNames": [
-        "crates/**",
-        "plugin-bridge/**"
-      ],
+      "matchManagers": ["dockerfile"],
+      "matchFileNames": ["crates/**", "plugin-bridge/**"],
       "enabled": false
     },
     {
       "description": "Already picked up by the expression above, with the benches.",
-      "matchManagers": [
-        "docker-compose"
-      ],
-      "matchPackageNames": [
-        "ghcr.io/lavalink-devs/lavalink"
-      ],
+      "matchManagers": ["docker-compose"],
+      "matchPackageNames": ["ghcr.io/lavalink-devs/lavalink"],
       "enabled": false
     },
     {
       "description": "A single pull request per week for the small Rust updates.",
-      "matchManagers": [
-        "cargo"
-      ],
-      "matchUpdateTypes": [
-        "minor",
-        "patch"
-      ],
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["minor", "patch"],
       "groupName": "Rust dependencies",
-      "schedule": [
-        "before 6am on monday"
-      ]
+      "schedule": ["before 6am on monday"]
     },
     {
       "description": "Check tools and GitHub actions, one pull request per week.",
-      "matchFileNames": [
-        "tools/scan",
-        ".github/workflows/**"
-      ],
+      "matchFileNames": ["tools/scan", ".github/workflows/**", ".pre-commit-config.yaml"],
       "groupName": "CI tools",
-      "schedule": [
-        "before 6am on monday"
-      ]
+      "schedule": ["before 6am on monday"]
     },
     {
-      "matchDatasources": [
-        "git-tags"
-      ],
-      "matchDepNames": [
-        "discord/libdave"
-      ],
+      "matchDatasources": ["git-tags"],
+      "matchDepNames": ["discord/libdave"],
       "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)/cpp$"
     },
     {
-      "matchDepNames": [
-        "lavalink-devs/youtube-source"
-      ],
+      "matchDepNames": ["lavalink-devs/youtube-source"],
       "groupName": "upstream youtube-source",
       "prBodyNotes": [
         "Check the SHA-256 of the proposed JAR, then run `crates/sources/reference/youtube/check <full-commit> <jar-sha256>` and `crates/sources/reference/youtube/real` with the original plugin."
       ]
     },
     {
-      "matchDepNames": [
-        "yt-dlp/ejs"
-      ],
+      "matchDepNames": ["yt-dlp/ejs"],
       "groupName": "upstream ejs",
       "prBodyNotes": [
         "In `crates/sources/src/youtube/data/ejs`, replace the two files with those of the release and update `SHA256SUMS`. Then run the `youtube::cipher` tests, `crates/sources/reference/youtube/check` and `crates/sources/reference/youtube/real`."
       ]
     },
     {
-      "matchDepNames": [
-        "lavalink-devs/lavaplayer"
-      ],
+      "matchDepNames": ["lavalink-devs/lavaplayer"],
       "groupName": "upstream lavaplayer",
       "prBodyNotes": [
         "Before merging, prepare a copy of the bench with the proposed reference and check its digests. Compare with `crates/sources/check && crates/media/check && crates/player/check`."
       ]
     },
     {
-      "matchDepNames": [
-        "topi314/LavaSrc"
-      ],
+      "matchDepNames": ["topi314/LavaSrc"],
       "groupName": "upstream LavaSrc",
       "prBodyNotes": [
         "Before merging, prepare a copy of the bench with the proposed reference and check its digests. Compare with `crates/sources/reference/lavasrc/check && tools/bench lavasrc`."
@@ -209,32 +144,29 @@
       ]
     },
     {
-      "matchDepNames": [
-        "lavalink-devs/Lavalink"
-      ],
+      "matchDepNames": ["lavalink-devs/Lavalink"],
       "groupName": "upstream Lavalink",
       "prBodyNotes": [
         "Before merging, prepare a copy of the bench with the proposed reference and check its digests. Compare with `tools/bench api h2 metrics && tools/bench shoukaku`."
       ]
     },
     {
-      "matchDepNames": [
-        "KyokoBot/koe"
-      ],
+      "matchDepNames": ["KyokoBot/koe"],
       "groupName": "upstream koe",
       "prBodyNotes": [
         "Before merging, prepare a copy of the bench with the proposed reference and check its digests. Compare with `crates/voice/check && tools/bench voice`."
       ]
     },
     {
-      "matchDepNames": [
-        "discord/libdave"
-      ],
+      "matchDepNames": ["discord/libdave"],
       "groupName": "upstream libdave",
       "prBodyNotes": [
         "Before merging, prepare a copy of the bench with the proposed reference and check its digests. Compare with `crates/voice/check && tools/bench voice`."
       ]
     }
   ],
-  "minimumReleaseAge": "4 days"
+  "minimumReleaseAge": "4 days",
+  "pre-commit": {
+    "enabled": true
+  }
 }

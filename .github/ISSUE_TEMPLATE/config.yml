@@ -1,1 +1,8 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability
+    url: https://github.com/YouKyi/clinkstone/security/advisories/new
+    about: Private report, never a public issue.
+  - name: Installation and settings
+    url: https://github.com/YouKyi/clinkstone/blob/main/docs/operations.md
+    about: Install, replace Lavalink, and find out why a player is silent.

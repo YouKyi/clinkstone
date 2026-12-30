@@ -8,7 +8,9 @@ export class Lavalink extends EventEmitter {
         this.headers = { Authorization: password }
     }
     connect(user) {
-        const ws = new WebSocket(`ws://${this.host}/v4/websocket`, { headers: { ...this.headers, "User-Id": user, "Client-Name": "clinkstone-dev" } })
+        const ws = new WebSocket(`ws://${this.host}/v4/websocket`, {
+            headers: { ...this.headers, "User-Id": user, "Client-Name": "clinkstone-dev" }
+        })
         ws.onmessage = ({ data }) => {
             const m = JSON.parse(data)
             if (m.op === "ready") this.session = m.sessionId
@@ -27,13 +29,19 @@ export class Lavalink extends EventEmitter {
         if (url.host !== this.host) throw new Error("The path must start with a single /")
         const start = performance.now()
         const r = await fetch(url, {
-            method, signal: AbortSignal.timeout(60_000),
+            method,
+            signal: AbortSignal.timeout(60_000),
             headers: body === undefined ? this.headers : { ...this.headers, "Content-Type": "application/json" },
             body: body === undefined ? undefined : JSON.stringify(body)
         })
         const text = await r.text()
         let out = text
-        if (r.headers.get("content-type")?.includes("json")) try { out = JSON.parse(text) } catch { /* shown as text */ }
+        if (r.headers.get("content-type")?.includes("json"))
+            try {
+                out = JSON.parse(text)
+            } catch {
+                /* shown as text */
+            }
         return { status: r.status, ms: Math.round(performance.now() - start), body: out }
     }
     player(guild, query = "") {
@@ -52,9 +60,10 @@ export function parseMetrics(text) {
 
 /** Paths whose value or type differs between two JSON answers. */
 export function differences(a, b, path = "", out = []) {
-    const object = v => v !== null && typeof v === "object"
+    const object = (v) => v !== null && typeof v === "object"
     if (object(a) && object(b) && Array.isArray(a) === Array.isArray(b)) {
-        for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) differences(a[k], b[k], path ? `${path}.${k}` : k, out)
+        for (const k of new Set([...Object.keys(a), ...Object.keys(b)]))
+            differences(a[k], b[k], path ? `${path}.${k}` : k, out)
     } else if (a !== b && JSON.stringify(a) !== JSON.stringify(b)) out.push({ path: path || "(whole answer)", a, b })
     return out
 }
@@ -63,5 +72,7 @@ export function differences(a, b, path = "", out = []) {
 export function masked(v) {
     if (Array.isArray(v)) return v.map(masked)
     if (v === null || typeof v !== "object") return v
-    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "token" && typeof x === "string" ? "<hidden>" : masked(x)]))
+    return Object.fromEntries(
+        Object.entries(v).map(([k, x]) => [k, k === "token" && typeof x === "string" ? "<hidden>" : masked(x)])
+    )
 }

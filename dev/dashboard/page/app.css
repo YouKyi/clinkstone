@@ -1,40 +1,166 @@
 /* Layout of the dashboard. The components come from ui.css. */
-.brand { gap: var(--yk-space-3); font-weight: var(--yk-weight-semibold); font-size: var(--yk-text-lead); }
-.badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--yk-space-2); }
-.yk-appshell__main { padding: var(--yk-space-6); }
-.yk-sidebar__icon svg, #theme svg { width: var(--yk-size-icon-sm); height: var(--yk-size-icon-sm); }
-.stack, .panel { display: flex; flex-direction: column; align-items: stretch; gap: var(--yk-space-4); min-width: 0; }
-.panel > .yk-card__title { margin: 0; }
-.split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--yk-space-4); }
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--yk-space-4); }
-.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: var(--yk-space-4); }
-.charts > .yk-chart { align-items: stretch; }
-.search { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--yk-space-3); }
-.search > .yk-field:has(input) { flex: 1 1 240px; }
-.now { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--yk-space-3); overflow-wrap: anywhere; }
-.controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--yk-space-3); }
-.controls > .yk-slider { flex: 1 1 200px; }
-.results { max-height: 320px; overflow-y: auto; border: var(--yk-border-width-hairline) solid var(--yk-border); border-radius: var(--yk-radius-md); padding: var(--yk-space-1); }
-.events { display: flex; flex-direction: column; align-items: stretch; gap: 0; min-height: 0; }
-/* The feed takes the height of the player beside it and scrolls inside. */
-.events .scroll { flex: 1 1 0; min-height: 240px; overflow-y: auto; }
-.note { margin: 0; }
-.toolbar { padding-top: var(--yk-space-2); }
-.code { margin: 0; max-height: 480px; overflow: auto; font-family: var(--yk-font-mono); font-size: var(--yk-text-code); line-height: var(--yk-leading-code); }
-textarea.yk-field__input { height: auto; resize: vertical; font-family: var(--yk-font-mono); font-size: var(--yk-text-code); }
-.yk-field .yk-field__box:has(textarea) { height: auto; }
-.tall { height: calc(100dvh - 300px); min-height: 280px; }
-.yk-table tbody :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
-.yk-table td { min-width: 9em; }
-.yk-log__msg { white-space: pre-wrap; }
-[hidden] { display: none !important; }
-@media (max-width: 1023px) {
-  .split { grid-template-columns: minmax(0, 1fr); }
-  /* The five views fit in one row: no drawer to open. */
-  .yk-appshell { grid-template-rows: auto auto 1fr; grid-template-areas: "bar" "side" "main"; }
-  .yk-appshell__side { display: block; grid-area: side; min-width: 0; border-bottom: var(--yk-border-width-hairline) solid var(--yk-border); }
-  .yk-sidebar__list { display: flex; overflow-x: auto; }
-  .yk-sidebar__icon { display: none; }
-  .yk-sidebar__label { white-space: nowrap; }
+.brand {
+  gap: var(--yk-space-3);
+  font-weight: var(--yk-weight-semibold);
+  font-size: var(--yk-text-lead);
 }
-@media (max-width: 639px) { .yk-appshell__main { padding: var(--yk-space-4); } }
+.badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--yk-space-2);
+}
+.yk-appshell__main {
+  padding: var(--yk-space-6);
+}
+.yk-sidebar__icon svg,
+#theme svg {
+  width: var(--yk-size-icon-sm);
+  height: var(--yk-size-icon-sm);
+}
+.stack,
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--yk-space-4);
+  min-width: 0;
+}
+.panel > .yk-card__title {
+  margin: 0;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--yk-space-4);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--yk-space-4);
+}
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: var(--yk-space-4);
+}
+.charts > .yk-chart {
+  align-items: stretch;
+}
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--yk-space-3);
+}
+.search > .yk-field:has(input) {
+  flex: 1 1 240px;
+}
+.now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--yk-space-3);
+  overflow-wrap: anywhere;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--yk-space-3);
+}
+.controls > .yk-slider {
+  flex: 1 1 200px;
+}
+.results {
+  max-height: 320px;
+  overflow-y: auto;
+  border: var(--yk-border-width-hairline) solid var(--yk-border);
+  border-radius: var(--yk-radius-md);
+  padding: var(--yk-space-1);
+}
+.events {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-height: 0;
+}
+/* The feed takes the height of the player beside it and scrolls inside. */
+.events .scroll {
+  flex: 1 1 0;
+  min-height: 240px;
+  overflow-y: auto;
+}
+.note {
+  margin: 0;
+}
+.toolbar {
+  padding-top: var(--yk-space-2);
+}
+.code {
+  margin: 0;
+  max-height: 480px;
+  overflow: auto;
+  font-family: var(--yk-font-mono);
+  font-size: var(--yk-text-code);
+  line-height: var(--yk-leading-code);
+}
+textarea.yk-field__input {
+  height: auto;
+  resize: vertical;
+  font-family: var(--yk-font-mono);
+  font-size: var(--yk-text-code);
+}
+.yk-field .yk-field__box:has(textarea) {
+  height: auto;
+}
+.tall {
+  height: calc(100dvh - 300px);
+  min-height: 280px;
+}
+.yk-table tbody :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.yk-table td {
+  min-width: 9em;
+}
+.yk-log__msg {
+  white-space: pre-wrap;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 1023px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The five views fit in one row: no drawer to open. */
+  .yk-appshell {
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "bar" "side" "main";
+  }
+  .yk-appshell__side {
+    display: block;
+    grid-area: side;
+    min-width: 0;
+    border-bottom: var(--yk-border-width-hairline) solid var(--yk-border);
+  }
+  .yk-sidebar__list {
+    display: flex;
+    overflow-x: auto;
+  }
+  .yk-sidebar__icon {
+    display: none;
+  }
+  .yk-sidebar__label {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 639px) {
+  .yk-appshell__main {
+    padding: var(--yk-space-4);
+  }
+}

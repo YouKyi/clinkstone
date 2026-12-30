@@ -18,7 +18,7 @@ run() {
 case "${1-}" in
     secrets)
         # The whole history: a secret erased in a later commit stays readable.
-        run --network none -v "$PWD:/repo:ro" "$gitleaks" git --no-banner --redact --verbose --log-opts=HEAD /repo ;;
+        run --network none -v "$PWD:/repo:ro" "$gitleaks" git --config /repo/.github/gitleaks.toml --no-banner --redact --verbose --log-opts=HEAD /repo ;;
     workflows)
         # The repository has no secret, and a pull request only runs on a disposable GitHub machine.
         if grep -rniE '(^|[^[:alnum:]_.])secrets *(\.|\[|\)|: *inherit)|pull_request_target|workflow_run|self-hosted' .github/workflows; then
@@ -32,7 +32,7 @@ case "${1-}" in
         if [ -n "${GH_TOKEN-}" ]; then set -- -e GH_TOKEN; else set -- --network none -e PLUMBER_DISABLE_GITHUB_API=1; fi
         run "$@" -v "$PWD:/repo:ro" -w /repo "$plumber" analyze --provider github --skip-controls branchMustBeProtected ;;
     renovate)
-        run --network none -v "$PWD/renovate.json:/tmp/renovate.json:ro" "$renovate" \
+        run --network none -v "$PWD/.github/renovate.json:/tmp/renovate.json:ro" "$renovate" \
             renovate-config-validator --strict --no-global /tmp/renovate.json ;;
     image)
         dir=$(mktemp -d)

@@ -66,11 +66,11 @@ Downloading the module is limited to 15 s and 2 MiB. For an internal repository,
 
 A wasm32 module, memory exported as `memory`, three exported functions with no parameter or return value. On each call, read the input message, then put down a UTF-8 JSON response. Unknown fields are ignored. Any 1.x change keeps the existing fields. The engine is not part of the contract.
 
-| Export | Input | Response |
-|---|---|---|
-| `describe` | `{}` | `{"name":"example","version":"1.0.0","source":"example","prefixes":["exsearch:"],"domains":["radio.test"]}` |
-| `load` | `{"identifier":"exsearch:Signal"}` or the requested URL | An object with `type` among `pass` (next source), `empty` (done), `track` (field `track`), `search` (field `tracks`) or `playlist` (`name`, `tracks`, optional `selectedTrack`, default −1) |
-| `open` | The track itself, including when a track encoded by the client comes back | `{"type":"url","url":"https://radio.test/la.wav","headers":{"X-Demo":"example"},"format":"wav"}` or `{"type":"mirror","identifier":"ytsearch:Signal La"}` |
+| Export     | Input                                                                     | Response                                                                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `describe` | `{}`                                                                      | `{"name":"example","version":"1.0.0","source":"example","prefixes":["exsearch:"],"domains":["radio.test"]}`                                                                                 |
+| `load`     | `{"identifier":"exsearch:Signal"}` or the requested URL                   | An object with `type` among `pass` (next source), `empty` (done), `track` (field `track`), `search` (field `tracks`) or `playlist` (`name`, `tracks`, optional `selectedTrack`, default −1) |
+| `open`     | The track itself, including when a track encoded by the client comes back | `{"type":"url","url":"https://radio.test/la.wav","headers":{"X-Demo":"example"},"format":"wav"}` or `{"type":"mirror","identifier":"ytsearch:Signal La"}`                                   |
 
 A track contains `identifier`, `title`, `author` (texts) and `length` (milliseconds, positive or zero). The fields `isStream` (false by default), `uri`, `artworkUrl`, `isrc` and `data` are optional. `data` is a free string **visible and modifiable by the client**. Keep a catalog key and recheck its value at opening. Never put a secret in it. The headers and the format are optional. For the mirror, use `ytsearch:`, `ytmsearch:` or `scsearch:`.
 
@@ -86,15 +86,15 @@ For the ISRC as for the text (title and author), the server keeps the first resu
 
 The imports below belong to **`lavalink:plugin/1`**. 32-bit integers unless stated otherwise. A pointer is a byte offset in the module's memory.
 
-| Import | Effect |
-|---|---|
-| `take(ptr, capacity) → length` | Zero capacity to learn the size. Otherwise copies the whole message to that address and consumes it. |
-| `give(ptr, length) → 0` | Copies the message to the host. Only one deposit at a time. A deposit still present on return is the final response. |
-| `http() → status` | Consumes a deposit `{"url":"…","method":"GET","headers":{}}`. POST accepts a text `body`. Read the raw body with `take`. Returns −1 on transport failure or after 5 s. |
-| `config() → 0` | Provides through `take` only the JSON section `plugins.<name>`. |
-| `cache() → 0` | Consumes `{"key":"key","value":"text"}` to write, `{"key":"key"}` to read. `take` receives the JSON text or `null`. |
-| `log()` | Consumes a deposit of raw UTF-8 text (1 to 256 bytes). The log prefixes the line with the plugin name and escapes control characters. Never put a secret in it. |
-| `clock() → i64`, `random() → i64` | Unix time in milliseconds and 64 random bits. |
+| Import                            | Effect                                                                                                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `take(ptr, capacity) → length`    | Zero capacity to learn the size. Otherwise copies the whole message to that address and consumes it.                                                                   |
+| `give(ptr, length) → 0`           | Copies the message to the host. Only one deposit at a time. A deposit still present on return is the final response.                                                   |
+| `http() → status`                 | Consumes a deposit `{"url":"…","method":"GET","headers":{}}`. POST accepts a text `body`. Read the raw body with `take`. Returns −1 on transport failure or after 5 s. |
+| `config() → 0`                    | Provides through `take` only the JSON section `plugins.<name>`.                                                                                                        |
+| `cache() → 0`                     | Consumes `{"key":"key","value":"text"}` to write, `{"key":"key"}` to read. `take` receives the JSON text or `null`.                                                    |
+| `log()`                           | Consumes a deposit of raw UTF-8 text (1 to 256 bytes). The log prefixes the line with the plugin name and escapes control characters. Never put a secret in it.        |
+| `clock() → i64`, `random() → i64` | Unix time in milliseconds and 64 random bits.                                                                                                                          |
 
 An invalid pointer, insufficient capacity or a forbidden operation interrupts the call. `describe` comes before access to the network, log, cache and configuration. Names start with a lowercase ASCII letter, followed by lowercase letters, digits, hyphens or underscores. The names of built-in sources and plugins stay reserved even after they are disabled.
 
@@ -117,22 +117,22 @@ After comparing several engines, the choice fell on [wasmi 2.0.6](https://github
 - **Called only for what concerns it**: one of its search prefixes or one of its domains.
 - **No persistence of translated code.** A single instance attempts recovery after five consecutive faults and one minute of rest. Only compute overruns, crashes and invalid messages count. If the total timeout expires in the queue or during an HTTP request, the server returns `network` without penalizing the plugin.
 
-| Limits | Values |
-|---|---|
-| Modules, imports, manifest | 32 modules of 2 MiB at most, 64 imports per module, 16 KiB per manifest |
-| Name, prefixes, domains | 64 bytes per name, 16 prefixes, 32 domains |
-| Memory, table, stack, recursion | 16 MiB, 4,096 elements, 512 KiB, 256 calls |
-| Calls | 15 s, waiting included. 4 calls per plugin, 8 active in total and 64 waiting at most |
-| Compute | 200 million units, of which at most 1 million for instantiation. Then slices of 100,000, up to 1 million for an indivisible instruction |
-| Exchanges, configuration | 1 MiB per message, 8 MiB copied per call, 128 transfer or service operations, configuration of 64 KiB |
-| HTTP | 12 requests per call, 5 s and 5 redirects per request, 64 KiB for the request, 1 MiB of decompressed response, 16 headers with value ≤ 4 KiB, among `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `Cookie`, `Origin`, `Referer`, `User-Agent` and `X-…` |
-| Tracks | 500 per list, 1 KiB per title or author, 16 KiB per identifier or URL, 64 bytes per ISRC, 4 KiB for `data` |
-| Log, cache | 8 lines of 256 bytes per call, 32 entries per plugin with 128-byte keys and 4 KiB values, the oldest replaced |
+| Limits                          | Values                                                                                                                                                                                                                                                                  |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Modules, imports, manifest      | 32 modules of 2 MiB at most, 64 imports per module, 16 KiB per manifest                                                                                                                                                                                                 |
+| Name, prefixes, domains         | 64 bytes per name, 16 prefixes, 32 domains                                                                                                                                                                                                                              |
+| Memory, table, stack, recursion | 16 MiB, 4,096 elements, 512 KiB, 256 calls                                                                                                                                                                                                                              |
+| Calls                           | 15 s, waiting included. 4 calls per plugin, 8 active in total and 64 waiting at most                                                                                                                                                                                    |
+| Compute                         | 200 million units, of which at most 1 million for instantiation. Then slices of 100,000, up to 1 million for an indivisible instruction                                                                                                                                 |
+| Exchanges, configuration        | 1 MiB per message, 8 MiB copied per call, 128 transfer or service operations, configuration of 64 KiB                                                                                                                                                                   |
+| HTTP                            | 12 requests per call, 5 s and 5 redirects per request, 64 KiB for the request, 1 MiB of decompressed response, 16 headers with value ≤ 4 KiB, among `Accept`, `Accept-Language`, `Authorization`, `Content-Type`, `Cookie`, `Origin`, `Referer`, `User-Agent` and `X-…` |
+| Tracks                          | 500 per list, 1 KiB per title or author, 16 KiB per identifier or URL, 64 bytes per ISRC, 4 KiB for `data`                                                                                                                                                              |
+| Log, cache                      | 8 lines of 256 bytes per call, 32 entries per plugin with 128-byte keys and 4 KiB values, the oldest replaced                                                                                                                                                           |
 
 ## Which path for which plugin
 
-| The plugin | Path | Java |
-|---|---|---|
-| YouTube, LavaSrc, then LavaSearch, LavaLyrics, SponsorBlock, LavaDSPX | rewritten in the server, same configuration | no |
-| New, or rewritten by the community | native `.wasm` plugin | no |
-| Existing JAR that nobody has rewritten | optional Java, launched by the server in the `-java` image or separately ([bridge](plugin-bridge.md)) | yes, for its tracks only |
+| The plugin                                                            | Path                                                                                                  | Java                     |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------ |
+| YouTube, LavaSrc, then LavaSearch, LavaLyrics, SponsorBlock, LavaDSPX | rewritten in the server, same configuration                                                           | no                       |
+| New, or rewritten by the community                                    | native `.wasm` plugin                                                                                 | no                       |
+| Existing JAR that nobody has rewritten                                | optional Java, launched by the server in the `-java` image or separately ([bridge](plugin-bridge.md)) | yes, for its tracks only |

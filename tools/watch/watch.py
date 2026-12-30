@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """One run under lock. The notification command receives the message on stdin."""
+
 import fcntl
 import json
 import os
@@ -38,13 +39,17 @@ def probe(sites=SITES):
         return {}
     names = [arg.split("=", 1)[0] for arg in sites]
     try:
-        process = subprocess.run(["clinkstone", "check", *sites], timeout=65,
-                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        process = subprocess.run(
+            ["clinkstone", "check", *sites], timeout=65, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
+        )
         rows = [json.loads(line) for line in process.stdout.splitlines()]
         codes = {row["site"]: row["code"] for row in rows}
-        if (len(rows) == len(names) and set(codes) == set(names)
-                and all(v in (0, 1, 2) for v in codes.values())
-                and process.returncode == (1 if 1 in codes.values() else max(codes.values()))):
+        if (
+            len(rows) == len(names)
+            and set(codes) == set(names)
+            and all(v in (0, 1, 2) for v in codes.values())
+            and process.returncode == (1 if 1 in codes.values() else max(codes.values()))
+        ):
             return codes
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
         pass

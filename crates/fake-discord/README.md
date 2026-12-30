@@ -1,7 +1,7 @@
 # Fake Discord voice server
 
 `crates/fake-discord/check` plays the eight scenarios against the Lavalink 4.3.0 image
-pinned in [CONTRIBUTING.md](../../CONTRIBUTING.md#the-reference). Allow at least 400 s of real playback
+pinned in [CONTRIBUTING.md](../../.github/CONTRIBUTING.md#the-reference). Allow at least 400 s of real playback
 for S23. To target one case, run for example `crates/fake-discord/check s24`.
 Each run creates a test CA, its JVM store and two internal Docker networks.
 No port is published. The script cleans up its containers, networks and temporary
@@ -65,16 +65,16 @@ These lines of [the inventory](../../docs/inventory/40-voice.md) are confirmed
 for the variants played. The checks cover what is visible on the
 network and in the API.
 
-| Case | Observation | Lines concerned |
-| --- | --- | --- |
-| S01 | PATCH completed before READY, opcode order, discovery on a port other than the audio one, 500 markers, five silences, close 1000 | VOX-001, 005, 009–011, 013–019, 021–024, 034, 035, 048, 050, 064, 080, 082, 087, 090, 092 · RTP-002, 004, 006, 007, 020–026, 050, 052–054, 071 · DAVE-003, 065 |
-| S05 | Empty fields rejected, GET after each step, identical PATCH without reconnection, four isolated changes and two simultaneous PATCH with a single new IDENTIFY | VOX-060–063, 067–069, 087, 090, 091 · RTP-022 |
-| S13 | After 4014, position and RTP continue for 10 s. The same PATCH reconnects. A DELETE after the second 4014 does not double the event | VOX-053, 069, 086, 096, 097 |
-| S18 | The eight modes work in isolation, including `plain`. The AES and XChaCha offer gives AES rtpsize here. The op 4 mode prevails. Unknown offer alone, Close 4000 then RESUME | RTP-010–012, 014, 015, 024–030, default policy |
-| S19 | Pauses of 5 and 30 s, resume, seek to 6 s, stop, end, stream break then retry after five silences, DELETE during playback | VOX-090, 092, 093 · RTP-008, 022, 043, 047, 052–057 |
-| S23 | The bot forms the group. Zero position before execution. The member decrypts the 20,000 markers in order and the two series of five silences consume no DAVE counter | RTP-059 · DAVE-001, 003, 011, 012, 014–018, 033, 034, 039–041, 050, 051, 053–055, 057, 058, 060–064 |
-| S24 | The member adds the bot and gets back 50 markers. If the member was not announced, op 31 then a new KeyPackage with the same leaf keys and a new init key | DAVE-004, 012, 019, 020, 044, 045, 059 |
-| S27 | Downgrade 1 → 0 at op 22, or as early as op 21 if op 11 lists the bot. Op 24 epoch 2 without op 26. Return to DAVE after epoch 1 with new leaf keys and the old packets still queued | DAVE-010, 013, 030, 032, 035, 037, 038, 047, 048, 052, 065 |
+| Case | Observation                                                                                                                                                                          | Lines concerned                                                                                                                                                |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S01  | PATCH completed before READY, opcode order, discovery on a port other than the audio one, 500 markers, five silences, close 1000                                                     | VOX-001, 005, 009–011, 013–019, 021–024, 034, 035, 048, 050, 064, 080, 082, 087, 090, 092 · RTP-002, 004, 006, 007, 020–026, 050, 052–054, 071 · DAVE-003, 065 |
+| S05  | Empty fields rejected, GET after each step, identical PATCH without reconnection, four isolated changes and two simultaneous PATCH with a single new IDENTIFY                        | VOX-060–063, 067–069, 087, 090, 091 · RTP-022                                                                                                                  |
+| S13  | After 4014, position and RTP continue for 10 s. The same PATCH reconnects. A DELETE after the second 4014 does not double the event                                                  | VOX-053, 069, 086, 096, 097                                                                                                                                    |
+| S18  | The eight modes work in isolation, including `plain`. The AES and XChaCha offer gives AES rtpsize here. The op 4 mode prevails. Unknown offer alone, Close 4000 then RESUME          | RTP-010–012, 014, 015, 024–030, default policy                                                                                                                 |
+| S19  | Pauses of 5 and 30 s, resume, seek to 6 s, stop, end, stream break then retry after five silences, DELETE during playback                                                            | VOX-090, 092, 093 · RTP-008, 022, 043, 047, 052–057                                                                                                            |
+| S23  | The bot forms the group. Zero position before execution. The member decrypts the 20,000 markers in order and the two series of five silences consume no DAVE counter                 | RTP-059 · DAVE-001, 003, 011, 012, 014–018, 033, 034, 039–041, 050, 051, 053–055, 057, 058, 060–064                                                            |
+| S24  | The member adds the bot and gets back 50 markers. If the member was not announced, op 31 then a new KeyPackage with the same leaf keys and a new init key                            | DAVE-004, 012, 019, 020, 044, 045, 059                                                                                                                         |
+| S27  | Downgrade 1 → 0 at op 22, or as early as op 21 if op 11 lists the bot. Op 24 epoch 2 without op 26. Return to DAVE after epoch 1 with new leaf keys and the old packets still queued | DAVE-010, 013, 030, 032, 035, 037, 038, 047, 048, 052, 065                                                                                                     |
 
 **Two unknowns resolved.** For VOX-005, Netty sends in order `user-agent`,
 `host`, `upgrade`, `connection`, `sec-websocket-key`, `origin`, `sec-websocket-version`.
@@ -116,11 +116,11 @@ support to the MLS suite 0x0002. The tests use the Base mode vectors of
 and also check both export directions and the rejection of another suite.
 On each update, check the patch and `tools/cargo tree --locked --target all`.
 
-| License | Direct dependencies of the two crates |
-| --- | --- |
-| MIT | `davey`, `openmls`, `openmls_basic_credential`, `openmls_memory_storage`, `openmls_rust_crypto`, `openmls_traits`, `tokio`, `tokio-tungstenite` |
+| License           | Direct dependencies of the two crates                                                                                                                                                              |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MIT               | `davey`, `openmls`, `openmls_basic_credential`, `openmls_memory_storage`, `openmls_rust_crypto`, `openmls_traits`, `tokio`, `tokio-tungstenite`                                                    |
 | MIT or Apache-2.0 | `aes-gcm`, `anyhow`, `chacha20poly1305`, `crypto_secretbox`, `futures-util`, `hkdf`, `hmac`, `hpke`, `p256`, `rand`, `rand_chacha`, `serde_json`, `sha2`, `thiserror`, `tls_codec`, `tokio-rustls` |
-| BSD-3-Clause | `subtle` (test client) |
+| BSD-3-Clause      | `subtle` (test client)                                                                                                                                                                             |
 
 The other encryption policies, the 25 other scenarios, the later
 generations of the DAVE ratchet and tests on real Discord remain outside this work package.

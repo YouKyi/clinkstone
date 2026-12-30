@@ -30,12 +30,7 @@ for line in sys.stdin:
     if variant:
         if row.get("nice") == 5:
             variant = "Nice +5"
-        if (
-            row.get("phase") == "profile"
-            and ":" in row.get("case", "")
-            and not row.get("exit")
-            and not row["retry"]
-        ):
+        if row.get("phase") == "profile" and ":" in row.get("case", "") and not row.get("exit") and not row["retry"]:
             experiments[side, row["case"], variant].append(row["result"])
         continue
     if "thread_ns" in row:
@@ -97,15 +92,13 @@ def output(*values):
     print("|", " | ".join(map(str, values)), "|")
 
 
-names = {
-    k: v for k, v in (("rust", "Rust"), ("reference", "Java")) if ("start", k) in samples
-}
+names = {k: v for k, v in (("rust", "Rust"), ("reference", "Java")) if ("start", k) in samples}
 if not names:
     sys.exit("No complete run")
 for (case, side), rows in samples.items():
     if len(rows) != len(samples["start", side]):
         print(
-            f"{case} on {side} with {len(rows)} valid measurements for {len(samples['start',side])} runs",
+            f"{case} on {side} with {len(rows)} valid measurements for {len(samples['start', side])} runs",
             file=sys.stderr,
         )
 table("Images and warm-up", "Server | Image in bytes | Runs | Common warm-up in s")
@@ -197,11 +190,7 @@ for case, side, rows in audio:
 if "mixed:25" in cases:
     for side, name in names.items():
         loads = [r["loads"] for r in samples["mixed:25", side]]
-        print(
-            f"\n{name} under mixed load, "
-            + ", ".join(f"{ok}/{sent}" for sent, ok in loads)
-            + " successful loads."
-        )
+        print(f"\n{name} under mixed load, " + ", ".join(f"{ok}/{sent}" for sent, ok in loads) + " successful loads.")
 
 if grid:
     table(
@@ -223,9 +212,7 @@ if grid:
 if "api" in probes:
     table("Rust API profile", "Call | CPU % | Tokio % of core | Memory MiB")
     measurements = probes.pop("api")
-    for i, method in enumerate(
-        ("Decode", "Decode ↻", "Load", "Load ↻", "Volume", "Volume ↻")
-    ):
+    for i, method in enumerate(("Decode", "Decode ↻", "Load", "Load ↻", "Volume", "Volume ↻")):
         points = [p for p in measurements if 8 <= p["offset"] - i * 20 < 20]
         output(
             method,
@@ -261,7 +248,7 @@ if soak:
     for title, points in (
         [("Before", [before])]
         + [
-            (f"{m}–{m+5} min", [p for p in soak if m * 60 < round(p["elapsed"]) <= (m + 5) * 60])
+            (f"{m}–{m + 5} min", [p for p in soak if m * 60 < round(p["elapsed"]) <= (m + 5) * 60])
             for m in range(0, 30, 5)
         ]
         + [("After", [after])]
