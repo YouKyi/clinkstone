@@ -60,6 +60,8 @@ The skill [clinkstone-dev](../.agents/skills/clinkstone-dev/SKILL.md) teaches an
 2. Write its token in `dev/.env`, after `DISCORD_TOKEN=`. Git ignores this file.
 3. Run `tools/dev up --discord` and enter a voice channel: the bot follows you.
 
+To play from another machine, start a Clinkstone there with the password of `dev/.env` and add its address to this file, for example `LVRS_DEV_REMOTE=cloud=10.0.0.2:2333`. The dashboard then offers it next to the others. The password travels in clear: use a VPN. Its logs stay on that machine.
+
 The arrival gaps and the **Listen** button need the fake Discord. End-to-end encryption (DAVE) only runs with the real one.
 
 ## How it is made

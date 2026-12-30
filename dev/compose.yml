@@ -91,7 +91,7 @@ services:
     command: [node, main.mjs]
     environment:
       LAVALINK_SERVER_PASSWORD: ${LAVALINK_SERVER_PASSWORD:?start the stack with tools/dev up}
-      SERVERS: ${LVRS_DEV_SERVERS:-clinkstone}
+      SERVERS: ${LVRS_DEV_SERVERS:-clinkstone} ${LVRS_DEV_REMOTE:-}
       DISCORD_TOKEN: ${LVRS_DEV_DISCORD:-}
     volumes: ["./dashboard:/app:ro", "tls:/tls:ro", "logs:/logs:ro"]
     networks: {default: {aliases: [voice.test]}}

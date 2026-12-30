@@ -25,7 +25,7 @@ const HELP = [
     ["seek <seconds>", "Moves in the track"],
     ["volume <0-1000>", "Sets the volume, 100 is neutral"],
     [`filter <${Object.keys(FILTERS).join("|")}>`, "Applies one filter"],
-    ["on <clinkstone|lavalink|both>", "Chooses the server that receives the commands, the music follows"],
+    ["on <server|both>", "Chooses the server that receives the commands, the music follows"],
     ["api <METHOD> <path> [json]", "Sends a raw request, {player} stands for the path of the player"],
     ["compare <path>", "Sends the same GET to both servers and lists what differs"],
     ["status [seconds]", "Players, measures of the last seconds (60) and last events"],
@@ -36,7 +36,11 @@ const HELP = [
 
 const password = process.env.LAVALINK_SERVER_PASSWORD
 const discordToken = process.env.DISCORD_TOKEN
-const nodes = new Map(process.env.SERVERS.split(" ").map(name => [name, new Lavalink(name, `${name}:2333`, password)]))
+// A server of this stack is only a name. One that runs elsewhere is name=host:port.
+const nodes = new Map(process.env.SERVERS.trim().split(/\s+/).map(item => {
+    const [name, host = `${name}:2333`] = item.split("=")
+    return [name, new Lavalink(name, host, password)]
+}))
 const calls = new Map()
 const state = Object.fromEntries([...nodes.keys()].map(name => [name, { online: false }]))
 const points = [], logs = [], events = [], pages = new Set()
@@ -166,7 +170,7 @@ const COMMANDS = {
         return q === "none" ? "Without filter." : `Filter ${q}.`
     },
     async on(q) {
-        if (q !== "both" && !nodes.has(q)) refuse(q === "lavalink" ? "Start the real Lavalink with: tools/dev up --lavalink" : "clinkstone, lavalink or both is expected.")
+        if (q !== "both" && !nodes.has(q)) refuse(q === "lavalink" ? "Start the real Lavalink with: tools/dev up --lavalink" : `Known servers: ${[...nodes.keys()].join(", ")}, or both.`)
         if (q === "both" && nodes.size < 2) refuse("Start the real Lavalink with: tools/dev up --lavalink")
         if (discord && q === "both") refuse("One bot has one voice: choose clinkstone or lavalink.")
         if (q === target) return `Commands already go to ${q}.`
