@@ -1,0 +1,109 @@
+#!/bin/sh
+# Fuzzing of the parsers, two targets at a time, without network.
+#   tools/fuzz build [target…]
+#   tools/fuzz seeds                seed corpus, taken from target/media/bench/input
+#   tools/fuzz run SECONDS [target…]
+#   tools/fuzz measure [target…]    time and memory of each corpus entry
+#   tools/fuzz replay TARGET FILE…
+#   tools/fuzz cargo …              any other cargo-fuzz command
+# A target stops before SECONDS if a 20 s slice adds nothing to its corpus.
+# Results in target/fuzz: corpus/, artifacts/, logs/.
+set -eu
+root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+cd "$root"
+base=lvrs-build:$(shasum -a 256 tools/rust.Dockerfile | cut -c1-12)
+image=lvrs-fuzz:$(cat tools/rust.Dockerfile tools/fuzz.Dockerfile | shasum -a 256 | cut -c1-12)
+work=target/fuzz
+bin=/target/$(uname -m | sed 's/arm64/aarch64/')-unknown-linux-gnu/release
+mkdir -p "$work/corpus" "$work/artifacts" "$work/logs"
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+    docker image inspect "$base" >/dev/null 2>&1 || tools/cargo --version >/dev/null
+    docker build -q --build-arg "BASE=$base" -t "$image" - <tools/fuzz.Dockerfile >/dev/null
+fi
+# RUSTC_BOOTSTRAP opens the unstable options to the production rustc, for this use only.
+# -O lets fuzz/Cargo.toml set the debug checks. CFLAGS targets the target only: libopus and libsamplerate go through AddressSanitizer.
+cargo_fuzz() {
+    docker run --rm --init --name lvrs-fuzz-build --cpus "${LVRS_CPUS:-3}" --memory 4g --memory-swap 4g \
+        -v "$root:$root" -w "$root" -v lvrs-fuzz-target:/target -v lvrs-cargo:/usr/local/cargo/registry \
+        -e RUSTC_BOOTSTRAP=1 -e CC=clang -e CXX=clang++ -e CARGO_TARGET_DIR=/target \
+        -e "CFLAGS_${bin_target}=-fsanitize=address,fuzzer-no-link -g1 -fno-omit-frame-pointer" \
+        "$image" cargo fuzz "$@"
+}
+bin_target=$(basename "$(dirname "$bin")" | tr - _)
+targets() { sed -n 's/^name = "\([a-z0-9]*\)"$/\1/p' fuzz/Cargo.toml; }
+# One core and 1.5 GB per target. An allocation of 100 MB or a total of 1 GB is a defect.
+target() {
+    name=$1
+    shift
+    # tls_codec 0.4.2 reserves the announced length, 1 GiB at most, without ever filling it:
+    # 0 KiB resident. For MLS, only the resident total counts.
+    malloc=100
+    if [ "$name" = mls ]; then malloc=1100; fi
+    docker run --rm --init --name "lvrs-fuzz-$name" --network none --cap-drop ALL --cpus 1 --memory 1536m \
+        --memory-swap 1536m -v "$root/$work:/work" -w /work -v lvrs-fuzz-target:/target:ro \
+        -e LVRS_MEASURE -e ASAN_OPTIONS=quarantine_size_mb=16:detect_leaks=0:allocator_release_to_os_interval_ms=500 \
+        "$image" "$bin/$name" -malloc_limit_mb="$malloc" -rss_limit_mb=1024 -timeout=20 -max_len=65536 \
+        "-artifact_prefix=artifacts/$name-" "$@"
+}
+one() {
+    name=$1
+    log=$work/logs/$name.log
+    mkdir -p "$work/corpus/$name"
+    spent=0
+    while [ "$spent" -lt "$seconds" ]; do
+        ret=0
+        target "$name" -max_total_time=20 -print_final_stats=1 "corpus/$name" >/dev/null 2>"$log.part" || ret=$?
+        cat "$log.part" >>"$log"
+        spent=$((spent + 20))
+        new=$(sed -n 's/^stat::new_units_added: *//p' "$log.part")
+        runs=$(sed -n 's/^stat::number_of_executed_units: *//p' "$log.part")
+        cov=$(sed -n 's/.* cov: \([0-9]*\) ft: \([0-9]*\) .*/\1 \2/p' "$log.part" | tail -1)
+        echo "$name $spent ${runs:-0} ${cov:-? ?} ${new:-?} $ret" >>"$work/logs/runs"
+        if [ "$ret" != 0 ]; then
+            echo "$name DEFECT $(grep -m1 -E 'panicked at|ERROR: |SUMMARY: ' "$log.part")"
+            return
+        fi
+        if [ "${new:-0}" = 0 ]; then break; fi
+    done
+    rm -f "$log.part"
+    echo "$name done, $spent s, coverage ${cov:-?}, ${new:-?} new entries in the last slice"
+}
+command=${1:?command}
+shift
+case "$command" in
+build)
+    if [ $# = 0 ]; then
+        cargo_fuzz build -O --codegen-units 16
+    else
+        for name; do cargo_fuzz build -O --codegen-units 16 "$name"; done
+    fi
+    ;;
+seeds)
+    docker run --rm --network none --cpus 1 --memory 512m -v "$root:/src:ro" -v "$root/$work:/work" \
+        lvrs-media-fixtures python3 /src/fuzz/seeds.py /src/target/media/bench/input /work/corpus
+    ;;
+run)
+    seconds=$1
+    shift
+    [ $# != 0 ] || set -- $(targets)
+    export seconds
+    # Two independent queues: a long target does not block the other.
+    printf '%s\n' "$@" | xargs -P 2 -n 1 "$0" one
+    ;;
+one) one "$1" ;;
+measure)
+    export LVRS_MEASURE=1
+    [ $# != 0 ] || set -- $(targets)
+    for name; do
+        echo "$name $(target "$name" -runs=0 "corpus/$name" 2>&1 >/dev/null | grep MEASURE | awk '{if($2>t)t=$2;if($4>m)m=$4}END{print t" µs "m" KiB"}')"
+    done
+    ;;
+replay)
+    name=$1
+    shift
+    # The container only sees target/fuzz.
+    for file; do target "$name" "${file#"$work"/}"; done
+    ;;
+cargo) cargo_fuzz "$@" ;;
+*) exit 2 ;;
+esac

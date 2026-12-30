@@ -1,0 +1,17 @@
+#!/bin/sh
+# cargo in the pinned image: nothing to install on the machine.
+# All worktrees share the lvrs-target volume. The cargo lock therefore runs
+# the builds one at a time. Each worktree is mounted at its real path, so that its
+# artifacts do not mix with those of another.
+# LVRS_CPUS: processors (3 by default). LVRS_DOCKER: extra options for "docker run" (network, alias, port),
+# for example LVRS_DOCKER='--network lvrs-bench --network-alias lvrs-candidate'.
+set -eu
+root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+image=lvrs-build:$(shasum -a 256 "$root/tools/rust.Dockerfile" | cut -c1-12)
+docker image inspect "$image" >/dev/null 2>&1 || docker build -q -t "$image" - <"$root/tools/rust.Dockerfile" >/dev/null
+# shellcheck disable=SC2086  # LVRS_DOCKER contains several options, to be split
+exec docker run --rm --init --cpus "${LVRS_CPUS:-3}" --memory 4g --memory-swap 4g --pids-limit 1024 ${LVRS_DOCKER:-} \
+  -v "$root:$root" -w "$root" \
+  -v lvrs-target:/target -e CARGO_TARGET_DIR=/target \
+  -v lvrs-cargo:/usr/local/cargo/registry \
+  "$image" cargo "$@"

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Four public loads without opening audio. Never called by check.
+set -eu
+cd "$(dirname "$0")/../../../.."
+LVRS_DOCKER="--name lvrs-sites-live-$$ -e SITES_LIVE=1" \
+    tools/cargo test --locked -p sources --features sites-tests --lib sites_tests::live -- --ignored --exact --nocapture

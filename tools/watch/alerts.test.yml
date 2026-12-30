@@ -1,0 +1,49 @@
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'lavalink_source_requests_total{source="youtube",stage="open",result="changed"}'
+        values: '0+1x40'
+      - series: 'lavalink_source_requests_total{source="youtube",stage="open",result="success"}'
+        values: '0+2x40'
+      - series: 'lavalink_source_requests_total{source="youtube",stage="load",result="success"}'
+        values: '0+9x40'
+      - series: 'lavalink_source_requests_total{source="soundcloud",stage="play",result="unavailable"}'
+        values: '0+0x9 2+0x30'
+      - series: 'lavalink_source_requests_total{source="soundcloud",stage="load",result="denied"}'
+        values: '0+4x40'
+      - series: 'lavalink_source_requests_total{source="soundcloud",stage="load",result="missing"}'
+        values: '0+3x40'
+      - series: 'lavalink_source_requests_total{source="soundcloud",stage="search",result="network"}'
+        values: '0+5x40'
+      - series: 'lavalink_source_requests_total{source="soundcloud",stage="search",result="limited"}'
+        values: '0+1x40'
+      - series: 'lavalink_source_requests_total{source="youtube",stage="play",result="denied"}'
+        values: '0+2x40'
+      - series: 'lavalink_source_requests_total{source="youtube",stage="search",result="denied"}'
+        values: '0+4x40'
+      - series: 'lavalink_source_requests_total{source="youtube",stage="search",result="success"}'
+        values: '0+1x40'
+    alert_rule_test:
+      - eval_time: 8m
+        alertname: LavalinkSourceFailures
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: LavalinkSourceFailures
+        exp_alerts:
+          - exp_labels: {source: youtube, stage: open, severity: warning}
+            exp_annotations:
+              summary: Frequent failures on youtube (open)
+      - eval_time: 5m
+        alertname: LavalinkSourceOutage
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: LavalinkSourceOutage
+        exp_alerts:
+          - exp_labels: {source: soundcloud, stage: search, severity: critical}
+            exp_annotations:
+              summary: Source almost unavailable on soundcloud (search)
+          - exp_labels: {source: youtube, stage: play, severity: critical}
+            exp_annotations:
+              summary: Source almost unavailable on youtube (play)

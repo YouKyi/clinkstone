@@ -1,0 +1,34 @@
+Clinkstone
+Copyright 2026 youkyi
+
+Released under the Apache 2.0 license (LICENSE file). Independent project, not affiliated with
+the Lavalink team.
+
+Clinkstone takes its behavior, its API and, in places, algorithms from:
+
+- Lavalink, Copyright (c) 2021 Freya Arbjerg and contributors, MIT license
+  (licenses/Lavalink-MIT.txt)
+- lavaplayer, Apache 2.0 license (licenses/lavaplayer-Apache-2.0.txt)
+- lavadsp, Copyright 2018 and 2020 natanbc, Apache 2.0 license, same text as lavaplayer (filters from
+  crates/player/src/filters.rs)
+- LavaDSPX (library), Copyright 2023 devoxin, Apache 2.0 license, same text as lavaplayer
+  (filters adapted in crates/player/src/filters/dsp.rs)
+- youtube-source, the YouTube plugin for Lavalink, Copyright (c) 2024 devoxin, MIT license
+  (licenses/youtube-source-MIT.txt): client profiles and constants from
+  crates/sources/src/youtube/data
+- LavaSrc, LavaSearch, LavaLyrics and SponsorBlock for Lavalink, Apache 2.0 license, same text as
+  lavaplayer: behavior, routes and error texts
+- Koe, Copyright (c) 2019 Alula, MIT license, test vectors from crates/voice/tests/rtp.txt
+  (crates/voice/tests/koe-MIT.txt)
+- OpenMLS, openmls_rust_crypto 0.5.1 adapted for DAVE, Copyright (c) 2020 OpenMLS Authors, MIT license (licenses/openmls-MIT.txt)
+
+The plugin engine uses wasmi, wasmi_core, wasmi_collections and wasmi_ir,
+Copyright (c) 2018-2024 Robin Freyler (tools/licenses/wasmi-MIT.txt), as well as
+wasmparser (tools/licenses/wasmparser-MIT.txt), under the MIT license.
+
+The -java image also provides unmodified Lavalink 4.3.0 (MIT, license above)
+and an Eclipse Temurin OpenJDK 17 runtime produced by jlink, under GPLv2
+with the Classpath exception. Java is a separately launched program and is
+never linked to the Rust server. The JRE licenses and notices are in
+/opt/jre/legal, those of the system libraries in /usr/share/doc.
+The regular image and the Linux archives do not provide Java.

@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+umask 077
+printf '%s\n' '<configuration><root level="OFF"/></configuration>' >logback.xml
+python3 - <<'PY'
+import os
+for f in ["key.pem","leaf.pem","ca.pem","root.key","trust.p12","csr.pem","active","requests","writes","java.json","rust.json"]:
+    if os.path.exists(f):
+        os.unlink(f)
+PY
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=local -keyout root.key -out ca.pem 2>/dev/null
+openssl req -new -newkey rsa:2048 -nodes -subj /CN=www.youtube.com -keyout key.pem -out csr.pem 2>/dev/null
+printf '%s\n' 'subjectAltName=DNS:www.youtube.com,DNS:youtubei.googleapis.com,DNS:music.youtube.com,DNS:rr.googlevideo.com,DNS:api.github.com,DNS:script.test,DNS:service.test' 'basicConstraints=CA:FALSE' >ext
+openssl x509 -req -in csr.pem -CA ca.pem -CAkey root.key -set_serial 2 -days 1 -extfile ext -out leaf.pem 2>/dev/null
+/jre/bin/keytool -importcert -noprompt -file ca.pem -keystore trust.p12 -storepass changeit
+# The frequency gives the position in both encodings of the same signal.
+tone='aevalsrc=0.25*sin(2*PI*(300*t+50*t*t)):d=8:s=48000'
+ffmpeg -v error -y -f lavfi -i "$tone" -ac 2 -ar 44100 -c:a aac -movflags +faststart tone.m4a
+ffmpeg -v error -y -f lavfi -i "$tone" -ac 2 -c:a libopus -b:a 128k -frame_duration 20 tone.webm
+ffmpeg -v error -y -f lavfi -i 'sine=frequency=450:duration=1:sample_rate=48000' -ac 2 -c:a aac -movflags +empty_moov+default_base_moof+frag_keyframe+global_sidx segment.mp4

@@ -1,0 +1,49 @@
+#!/bin/sh
+# The JAR, its fake site and the two clients only have the bench loopback.
+# Each folder of reference/ also has its own check, run next or separately.
+set -eu
+cd "$(dirname "$0")/../.."
+work=$PWD/target/sources
+mkdir -p "$work"
+prefix=lvrs-sources-$$
+image="$prefix-reference"
+site=
+built=
+cleanup() {
+    if [ -n "$tests" ]; then wait "$tests" || true; fi
+    if [ -n "$site" ]; then docker container rm -f "$site" >/dev/null; fi
+    if [ -n "$built" ]; then docker image rm "$image" >/dev/null; fi
+}
+LVRS_DOCKER="--name $prefix-tests" tools/cargo test --locked -p sources &
+tests=$!
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+docker build -q -t "$image" - < crates/sources/reference/Dockerfile
+built=1
+fixture() {
+    docker run --init --cpus 1 --memory 768m --network none \
+        -v "$PWD/crates/sources/reference:/src:ro" -v "$work:/work" "$@"
+}
+fixture --rm --name "$prefix-prepare" "$image" sh /src/prepare
+site=$(fixture --name "$prefix-site" -d "$image" python3 /src/site_scenarios.py)
+docker exec "$site" timeout 210 python3 /src/load.py || {
+    tail -30 "$work/server.log"
+    if [ -f "$work/play.log" ]; then tail -30 "$work/play.log"; fi
+    exit 1
+}
+wait "$tests"
+tests=
+LVRS_DOCKER="--name $prefix-rust --network container:$site -v $work:/work -e SSL_CERT_FILE=/work/ca.pem" \
+    tools/cargo test --locked --offline -p sources -- --ignored --nocapture --test-threads=1
+docker exec "$site" timeout 20 python3 /src/compare.py
+for bench in crates/sources/reference/*/check; do
+    case "$bench" in
+        */youtube/* | */soundcloud/*)
+            if [ -z "${BOT_REPO-}" ]; then
+                echo "$bench skipped: it requires an unpublished image" >&2
+                continue
+            fi
+            ;;
+    esac
+    "$bench"
+done

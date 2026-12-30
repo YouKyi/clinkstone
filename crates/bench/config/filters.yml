@@ -1,0 +1,19 @@
+server:
+  port: "${BENCH_PORT:2333}"
+lavalink:
+  server:
+    password: "${BENCH_PASSWORD}"
+    gc_warnings: false
+    player-update-interval: 3
+    filters:
+      karaoke: "${BENCH_KARAOKE:false}"
+      volume: true
+    sources:
+      http: false
+      local: true
+metrics:
+  prometheus:
+    endpoint: /version
+logging:
+  request:
+    enabled: false

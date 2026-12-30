@@ -1,0 +1,24 @@
+server:
+  port: 2333
+  address: 0.0.0.0
+lavalink:
+  server:
+    playerUpdateInterval: 1
+    sources:
+      youtube: false
+      bandcamp: false
+      soundcloud: false
+      twitch: false
+      vimeo: false
+      http: true
+plugins:
+  youtube:
+    enabled: true
+    clients: [IOS]
+  lavasrc:
+    sources:
+      spotify: true
+    spotify:
+      clientId: fixture
+      clientSecret: fixture
+      customTokenEndpoint: https://audio.test/token

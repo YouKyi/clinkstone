@@ -1,0 +1,673 @@
+#!/bin/sh
+# The bench only listens on its internal networks. Each run has its own CA.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+profile=$1; shift
+image=ghcr.io/lavalink-devs/lavalink:4.3.0@sha256:8fa81eeb4d7599536a4dfc2a4f1faab1b963280f63ae8c96805bc48672a85a8d
+builder=lvrs-build:$(shasum -a 256 tools/rust.Dockerfile | cut -c1-12)
+mkdir -p target
+if [ "$profile" = lavasrc ];then LVRS_BENCH_NAME=lavasrc;fi
+dir=$(mktemp -d "$PWD/target/lvrs-${LVRS_BENCH_NAME:-assembly}-XXXXXX")
+name=$(printf '%s' "${dir##*/}" | tr '[:upper:]' '[:lower:]')
+network=
+secondary=
+cleanup(){
+    docker rm -f "$name-tests" "$name-java" "$name-reference" "$name-rust" "$name-build" "$name-site" "$name-bot" "$name-sampler" "$name-yt" "$name-lava" "$name-radio" "$name-new-rust" >/dev/null 2>&1 || :
+    if [ -n "$secondary" ];then docker network rm "$secondary" >/dev/null;fi
+    if [ -n "$network" ];then docker network rm "$network" >/dev/null;fi
+    if [ "${fixture-}" = "$name-fixtures" ];then docker image rm "$name-fixtures" >/dev/null;fi
+    rm -rf "$dir"
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM HUP
+
+build(){
+    # Copy as soon as Cargo has linked the binary. The other worktrees share /target.
+    LVRS_DOCKER="--name $name-build -v $dir:/out" \
+        tools/cargo --config 'target."cfg(unix)".runner = ["cp","-t","/out"]' "$@"
+}
+test_name=assembly
+package=bench
+features=
+test_features=
+case "$profile" in
+    voice*) test_name=scenarios; package=voice ;;
+    host) if [ "${1-}" = fallback ];then
+        features=--features=bench-soundcloud
+        if [ -n "${LVRS_IMAGE-}" ];then features=--features=java,bench-soundcloud;fi
+    fi ;;
+    youtube) features=--features=bench-soundcloud; test_features=--features=youtube ;;
+    playback|lavasrc|plugins|transitions|radios) features=--features=bench-soundcloud ;;
+    shoukaku) if [ -n "${LVRS_PLUGIN-}" ];then features=--features=bench-soundcloud;fi ;;
+esac
+# These profiles exercise the already built image or the bridge alone.
+if [ "$profile" != hostile ] && [ "$profile" != listen ] && { [ "$profile" != host ] || { [ "${1-}" != protocol ] && [ "${1-}" != image ]; }; };then build run --release --locked -p clinkstone $features;fi
+build test -p "$package" --release --locked --test "$test_name" $test_features
+mv "$dir/$test_name"-* "$dir/tests"
+if [ "$profile" = plugins ];then
+    build test --release --locked -p player --lib
+    mv "$dir"/player-* "$dir/pcm"
+fi
+for ca in ca other; do
+    openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 1 -subj "/CN=Test-$ca" \
+        -keyout "$dir/$ca.key" -out "$dir/$ca.crt"
+done
+for identity in voice wrong unknown; do
+    host=voice.test
+    ca=ca
+    if [ "$identity" = unknown ]; then ca=other; fi
+    if [ "$identity" = wrong ]; then host=other.test; fi
+    openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj "/CN=$host" \
+        -keyout "$dir/$identity.key" -out "$dir/request" 2>/dev/null
+    printf 'subjectAltName=DNS:%s\nextendedKeyUsage=serverAuth\n' "$host" > "$dir/extensions"
+    openssl x509 -req -in "$dir/request" -days 1 -CA "$dir/$ca.crt" -CAkey "$dir/$ca.key" \
+        -CAcreateserial -extfile "$dir/extensions" -out "$dir/$identity.crt"
+done
+chmod 644 "$dir/ca.crt"
+
+network=$(docker network create --internal "$name")
+secondary=$(docker network create --internal "$name-secondary")
+LAVALINK_SERVER_PASSWORD=$(openssl rand -hex 18)
+export LAVALINK_SERVER_PASSWORD
+export LVRS_TLS=/run/voice LVRS_POLICY=heuristic LVRS_VERIFY=true LVRS_BUFFER=400 LVRS_LOAD=0 LVRS_API=true
+export LVRS_SIDE=rust LAVALINK_SERVER_USE_SEEK_GHOSTING=${LVRS_GHOSTING:-true}
+mkdir "$dir/result"
+ips=
+measure=
+# The image's server has no shell: its counters are read from its cgroup.
+if [ "$profile" = hostile ];then measure="--cgroupns host -v /sys/fs/cgroup:/sys/fs/cgroup:ro";fi
+if [ "$profile" != youtube ];then
+    # shellcheck disable=SC2086
+    docker run -d --init --rm $measure --name "$name-tests" -v "$dir/result:/result" --memory 768m --cpus 2 \
+        --network "name=$network,alias=voice.test" --network "name=$secondary,alias=second.test" \
+        -v "$dir:$LVRS_TLS:ro" -e LVRS_API -e LVRS_TLS -e LAVALINK_SERVER_PASSWORD "$builder" sleep 1800 >/dev/null
+    # The test hosts are known to the operator. READY only gives an IP.
+    ips=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}},{{end}}' "$name-tests")
+fi
+alias=reference
+threads=1
+allowed="voice.test,$ips"
+site(){
+    fixture=lvrs-media-fixtures
+    if ! docker image inspect "$fixture" >/dev/null 2>&1;then
+        docker build -qt "$name-fixtures" - <crates/sources/reference/Dockerfile >/dev/null
+        fixture=$name-fixtures
+    fi
+    mkdir "$dir/media"
+    set -- --network "$network" --network-alias site.test
+    if [ "$profile" = radios ];then set -- "$@" -e LVRS_RADIO=1;fi
+    if [ "$profile" = transitions ] || [ "$profile" = perf ];then set -- "$@" -e LVRS_MEASURE=1;fi
+    if [ "$profile" = playback ];then set -- "$@" -e LVRS_OUTAGE=1;fi
+    allowed="site.test,$allowed"
+    if [ "$profile" = playback ] || [ "$profile" = youtube ] || [ "$profile" = lavasrc ] || [ "$profile" = plugins ];then
+        hosts="soundcloud.com api-v2.soundcloud.com a-v2.sndcdn.com audio.sndcdn.com"
+        san=
+        for host in $hosts;do
+            if [ "$profile" = youtube ];then
+                set -- "$@" --add-host "$host:127.0.0.1"
+            else
+                set -- "$@" --network-alias "$host"
+            fi
+            allowed="$host,$allowed"
+            san="${san:+$san,}DNS:$host"
+        done
+        if [ "$profile" = youtube ] || [ "$profile" = lavasrc ] || [ "$profile" = plugins ];then
+            yt_hosts="www.youtube.com youtubei.googleapis.com music.youtube.com rr.googlevideo.com api.github.com"
+            if [ "$profile" = plugins ];then yt_hosts="$yt_hosts lrclib.net sponsor.ajay.app suggestqueries-clients6.youtube.com";fi
+            for host in $yt_hosts;do
+                if [ "$profile" = youtube ];then set -- "$@" --network-alias "$host";fi
+                allowed="$host,$allowed"
+                san="$san,DNS:$host"
+            done
+        fi
+        if [ "$profile" = lavasrc ];then
+            lava_hosts="audio.test api.spotify.com accounts.spotify.com api-partner.spotify.com api.music.apple.com api.tidal.com www.jiosaavn.com api.deezer.com api.vk.com api.music.yandex.net www.qobuz.com"
+            for host in $lava_hosts;do
+                allowed="$host,$allowed"
+                san="$san,DNS:$host"
+            done
+            set -- "$@" -v "$PWD/crates/bench/lavasrc.py:/lavasrc.py:ro" -e LAVALINK_SERVER_PASSWORD
+        fi
+        if [ "${host_jars-}" = true ];then san="$san,DNS:audio.test,DNS:api.spotify.com,DNS:accounts.spotify.com";fi
+        openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=fixture \
+            -keyout "$dir/media/site.key" -out "$dir/site.csr" 2>/dev/null
+        printf 'subjectAltName=%s\nextendedKeyUsage=serverAuth\n' "$san" >"$dir/extensions"
+        openssl x509 -req -in "$dir/site.csr" -CA "$dir/ca.crt" -CAkey "$dir/ca.key" -CAcreateserial \
+            -days 1 -extfile "$dir/extensions" -out "$dir/media/site.crt"
+    fi
+    site_name=$name-site
+    if [ "$profile" = youtube ];then
+        # The client, the fake sites and the Rust executables share a container.
+        site_name=$name-tests
+        set -- "$@" --network-alias voice.test --network-alias rust --network-alias default \
+            -v "$dir:$LVRS_TLS:ro" -v "$dir/data:/data" -v "$cfg" -v "$dir/plugins:/opt/Lavalink/plugins:ro" \
+            -v "$PWD/crates/bench/youtube.py:/youtube.py:ro" -e LVRS_API -e LVRS_TLS -e LAVALINK_SERVER_PASSWORD \
+            -e LVRS_SC_BIND=127.0.0.1 -e SSL_CERT_FILE="$LVRS_TLS/ca.crt"
+    fi
+    docker run --init -d --rm --name "$site_name" "$@" --cpus 2 --memory 768m --memory-swap 768m \
+        -v "$PWD/crates/sources/reference:/src:ro" -v "$PWD/crates/bench/site.py:/bench.py:ro" \
+        -v "$dir/media:/work" -w /work "$fixture" python3 /bench.py >/dev/null
+    for _ in $(seq 1 600);do if [ -f "$dir/media/ready" ];then return;fi;sleep .2;done
+    echo "Test site unavailable after 120 s" >&2; docker logs --tail 8 "$site_name";exit 1
+}
+start(){
+    side=$1
+    shift
+    if [ "$profile" = rotation ];then
+        set -- -e LAVALINK_SERVER_RATELIMIT_IPBLOCKS=10.10.0.0/16 -e LAVALINK_SERVER_RATELIMIT_STRATEGY=LoadBalance "$@"
+    fi
+    if [ "$profile" = playback ];then
+        set -- -e LAVALINK_SERVER_USE_SEEK_GHOSTING -v "$dir/media/tone.wav:/fixture/tone.wav:ro" -e LAVALINK_SERVER_SOURCES_LOCAL=true -e LAVALINK_SERVER_LOCALROOT=/fixture "$@"
+    fi
+    if [ "$profile" != youtube ] && [ "$profile" != lavasrc ] && [ "$profile" != plugins ];then
+        set -- -e SERVER_PORT=2333 -e LAVALINK_SERVER_SOURCES_HTTP=true -e LAVALINK_SERVER_SOURCES_YOUTUBE=false "$@"
+    fi
+    if [ "$side" = rust ];then
+        set -- -e SSL_CERT_FILE=/tmp/ca.crt -e LAVALINK_SERVER_ALLOWEDHOSTS="$allowed" \
+            -v "$dir/clinkstone:/run/clinkstone:ro" "$@" "$builder" /run/clinkstone
+    else
+        set -- "$@" --entrypoint sh "$image" -ec '
+        keytool -importcert -noprompt -alias test -file /tmp/ca.crt -keystore /tmp/trust.p12 -storepass changeit
+        export JAVA_TOOL_OPTIONS="-Xmx384m -Djavax.net.ssl.trustStore=/tmp/trust.p12 -Djavax.net.ssl.trustStorePassword=changeit"
+        exec java -jar Lavalink.jar'
+    fi
+    # Keep the exit code after SIGTERM until the cross check.
+    auto_remove=true
+    if [ "$profile" = cross ] && [ "$side" = rust ];then auto_remove=false;fi
+    # shellcheck disable=SC2086
+    docker run -d --rm="$auto_remove" --name "$name-$side" --network "name=$network,alias=$alias" --network "$secondary" \
+        ${server_cpus:---cpus 1} --memory 768m -v "$dir/ca.crt:/tmp/ca.crt:ro" -e LAVALINK_SERVER_PASSWORD \
+        -e LOGGING_REQUEST_ENABLED=false "$@" >/dev/null
+}
+scenarios(){
+    docker exec -e LAVALINK_SERVER_PASSWORD -e LAVALINK_SERVER_USE_SEEK_GHOSTING -e LVRS_SIDE -e LVRS_POLICY -e LVRS_VERIFY -e LVRS_BUFFER -e LVRS_LOAD "$name-tests" timeout 900 "$LVRS_TLS/tests" --ignored --nocapture --test-threads="$threads" "$@"
+}
+case "$profile" in
+    host)
+        . crates/bench/host
+        ;;
+    plugins)
+        site
+        refs=${LVRS_REFS:-$PWD/.refs}/plugins
+        mkdir "$dir/plugins"
+        cp "$refs/lavasearch-plugin-1.0.0.jar" "$refs/lavalyrics-plugin-1.1.0.jar" \
+            "$refs/sponsorblock-plugin-3.0.1.jar" "$refs/LavaDSPX-Plugin-0.0.5.jar" "$dir/plugins/"
+        docker run --rm --name "$name-yt" --cpus 1 --memory 512m --network none \
+            -v "$dir/plugins/LavaDSPX-Plugin-0.0.5.jar:/ref/dsp.jar:ro" -v "$PWD/crates/bench/Dsp.java:/Dsp.java:ro" \
+            -v "$dir/media:/work" "$fixture" timeout 25 java --class-path '/ref/BOOT-INF/classes:/ref/BOOT-INF/lib/*:/ref/dsp.jar' /Dsp.java
+        docker exec -e LVRS_PCM="$LVRS_TLS/media" "$name-tests" timeout 10 "$LVRS_TLS/pcm" --ignored --nocapture --exact tests::dsp_jar_pcm
+        set -- --network "$network"
+        for host in $yt_hosts;do set -- "$@" --network-alias "$host";done
+        docker run --rm -d --init --name "$name-yt" "$@" --cpus .5 --memory 256m \
+            -v "$PWD/crates/sources/reference:/src:ro" -v "$PWD/crates/bench/plugins.py:/plugins.py:ro" \
+            -v "$dir/media:/work" -w /work -e LAVALINK_SERVER_PASSWORD "$fixture" python3 -B /plugins.py serve >/dev/null
+        if [ -n "${LVRS_BEFORE-}" ];then
+            # Same site, same fake Discord and same check executable for each pair.
+            touch "$dir/media/perf"
+            chmod 644 "$dir/voice.key"
+            mv "$dir/clinkstone" "$dir/after"
+            alias=rust
+            for label in ${LVRS_ORDER:-before after active};do
+                set -- --cap-drop ALL
+                case "$label" in
+                    before) cp "$LVRS_BEFORE" "$dir/clinkstone" ;;
+                    after|active) cp "$dir/after" "$dir/clinkstone" ;;
+                    *) exit 2 ;;
+                esac
+                if [ "$label" = active ];then
+                    set -- "$@" -e LAVALINK_PLUGINS_0_DEPENDENCY=com.github.topi314.lavalyrics:lavalyrics-plugin:1.1.0
+                fi
+                start rust "$@" -w /opt/Lavalink -v "$PWD/crates/bench/config/plugins.yml:/opt/Lavalink/application.yml:ro"
+                docker run --rm --name "$name-sampler" --network "container:$name-tests" \
+                    --pid "container:$name-rust" --cpus 1 --memory 768m --cap-drop ALL \
+                    -v "$dir:$LVRS_TLS:ro" -e LVRS_TLS -e LAVALINK_SERVER_PASSWORD -e LVRS_SIDE=rust \
+                    -e PLAYERS=25 -e CODEC=ogg -e LVRS_PAIR="$label" "$builder" sh -ec '
+                        export HZ=$(getconf CLK_TCK)
+                        exec timeout 45 "$LVRS_TLS/tests" --ignored --nocapture --exact perf'
+                docker rm -f "$name-rust" >/dev/null
+            done
+            exit 0
+        fi
+        for mode in standalone all priority fallback disabled;do
+            case "$mode" in
+                fallback) sed '/lrclib: true/d' crates/bench/config/plugins.yml > "$dir/config.yml" ;;
+                disabled) sed 's/lrclib: true/lrclib: false/' crates/bench/config/plugins.yml > "$dir/config.yml" ;;
+                *) cp crates/bench/config/plugins.yml "$dir/config.yml" ;;
+            esac
+            if [ "$mode" = all ];then cp "$refs/youtube-plugin-1.18.2.jar" "$refs/lavasrc-plugin-4.8.3.jar" "$dir/plugins/";fi
+            for alias in reference rust;do
+                set --
+                if [ "$mode" = priority ];then
+                    set -- -e PLUGINS_LAVALYRICS_SOURCES=lrclib -e LAVALINK_SERVER_RATELIMIT_STRATEGY=RotateOnBan
+                fi
+                start "$alias" "$@" -w /opt/Lavalink -v "$dir/plugins:/opt/Lavalink/plugins:ro" \
+                    -v "$dir/config.yml:/opt/Lavalink/application.yml:ro"
+                docker exec "$name-yt" timeout 100 python3 -B /plugins.py "$alias" "$mode"
+                if [ "$mode" = standalone ];then LVRS_SIDE=$alias scenarios --exact plugin_playback;fi
+                if docker logs "$name-$alias" 2>&1 | grep -qF 'Ratelimit config present but no IP blocks were specified, route planner will not initialised.';then
+                    test "$mode" = priority
+                else
+                    test "$mode" != priority
+                fi
+                if [ "$mode-$alias" = all-rust ];then
+                    docker logs "$name-rust" > "$dir/warnings" 2>&1
+                    grep -q 'failed to load chapters' "$dir/warnings"
+                    test "$(grep -c 'failed to load segments' "$dir/warnings")" = 1
+                    grep -q 'failed to load segments (HTTP 500)' "$dir/warnings"
+                    grep -q 'youtube HTTP 500' "$dir/warnings"
+                    test "$(grep -c 'lrclib HTTP 500' "$dir/warnings")" = 3
+                    test "$(grep -c 'lrclib read timed out' "$dir/warnings")" = 3
+                    if grep -q 'private-fixture' "$dir/warnings";then exit 1;fi
+                fi
+                docker rm -f "$name-$alias" >/dev/null
+            done
+        done
+        ;;
+    lavasrc)
+        site
+        refs=${LVRS_REFS:-$PWD/.refs}/plugins
+        mkdir "$dir/plugins" "$dir/media/java" "$dir/media/bench"
+        cp "$refs/youtube-plugin-1.18.2.jar" "$dir/plugins/youtube.jar"
+        cp "$refs/lavasrc-plugin-4.8.3.jar" "$dir/plugins/lavasrc.jar"
+        docker exec "$name-site" timeout 20 python3 -B /lavasrc.py prepare
+        for kind in yt lava;do
+            if [ "$kind" = yt ];then hosts=$yt_hosts;else hosts=$lava_hosts;fi
+            set -- --network "$network"
+            for host in $hosts;do set -- "$@" --network-alias "$host";done
+            docker run --init -d --rm --name "$name-$kind" "$@" --cpus 1 --memory 256m \
+                -v "$PWD/crates/sources/reference:/src:ro" -v "$PWD/crates/bench/lavasrc.py:/lavasrc.py:ro" \
+                -v "$dir/media:/work" -w /work "$fixture" python3 -B /lavasrc.py "$kind" >/dev/null
+        done
+        set -- -v "$dir/media/application.yml:/opt/Lavalink/application.yml:ro" -v "$dir/plugins:/opt/Lavalink/plugins:ro"
+        if [ -n "${LVRS_BEFORE-}" ];then
+            alias=rust
+            mv "$dir/clinkstone" "$dir/after"
+            for mode in before after page full;do
+                if [ "$mode" = before ];then cp "$LVRS_BEFORE" "$dir/clinkstone";else cp "$dir/after" "$dir/clinkstone";fi
+                start rust "$@" -w /opt/Lavalink
+                docker exec "$name-site" timeout 52 python3 -B /lavasrc.py "$mode"
+                docker exec "$name-rust" grep '^VmHWM:' /proc/1/status
+                docker rm -f "$name-rust" >/dev/null
+            done
+            exit 0
+        fi
+        start reference "$@"
+        alias=rust
+        start rust "$@" -w /opt/Lavalink -e LOGGING_REQUEST_ENABLED=true -e LOGGING_REQUEST_INCLUDEPAYLOAD=true
+        docker exec "$name-site" timeout 75 python3 -B /lavasrc.py compare
+        docker exec "$name-site" timeout 24 python3 -B /lavasrc.py pages
+        scenarios --exact lavasrc
+        docker exec "$name-site" timeout 5 python3 -B /lavasrc.py providers
+        docker logs "$name-rust" 2>&1 | docker exec -i "$name-site" timeout 5 python3 -B /lavasrc.py logs
+        # yt-dlp shares the name youtube. Isolate this case from the YouTube manager.
+        docker rm -f "$name-reference" "$name-rust" >/dev/null
+        set -- -v "$dir/media/application.yml:/opt/Lavalink/application.yml:ro" -e PLUGINS_LAVASRC_SOURCES_YTDLP=true
+        alias=reference
+        start reference "$@" -v "$dir/plugins/lavasrc.jar:/opt/Lavalink/plugins/lavasrc.jar:ro" \
+            -v "$PWD/crates/sources/reference/lavasrc/fixture-dlp:/src/fixture-dlp:ro"
+        alias=rust
+        start rust "$@" -w /opt/Lavalink -e LAVALINK_PLUGINS_0_DEPENDENCY=com.github.topi314.lavasrc:lavasrc-plugin:4.8.3
+        docker exec "$name-site" timeout 75 python3 -B /lavasrc.py ytdlp
+        docker logs "$name-rust" 2>&1 | grep -q 'yt-dlp.*Landlock'
+        ;;
+    youtube)
+        image=lvrs-ref-bot:4.3.0
+        cfg="$PWD/crates/bench/config/youtube.yml:/opt/Lavalink/application.yml:ro"
+        mkdir "$dir/data" "$dir/plugins"
+        cp crates/sources/src/youtube/data/*.json "$dir/data/"
+        site
+        ip=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$name-tests")
+        docker exec -d "$name-tests" python3 -B /youtube.py serve
+        for _ in $(seq 1 400);do if [ -f "$dir/media/yt-ready" ];then break;fi;sleep .2;done
+        test -f "$dir/media/yt-ready" || { echo "Fake YouTube unavailable" >&2; exit 1; }
+        for mode in load both disabled; do
+            case "$mode" in
+                load) set -- ;;
+                both) set -- -e LAVALINK_SERVER_SOURCES_YOUTUBE=true -e LAVALINK_SERVER_YOUTUBESEARCHENABLED=false ;;
+                disabled) set -- -e PLUGINS_YOUTUBE_ENABLED=false ;;
+            esac
+            start reference -v "$cfg" "$@"
+            if [ "$mode" = load ];then
+                docker cp "$name-reference:/opt/Lavalink/plugins/youtube-plugin.jar" "$dir/plugins/site.jar"
+            fi
+            docker exec -e LAVALINK_SERVER_ALLOWEDHOSTS="$ip,$allowed" "$@" "$name-tests" timeout 180 python3 -B /youtube.py "$mode"
+            docker rm -f "$name-reference" >/dev/null
+        done
+        ;;
+    voice)
+        start rust
+        if [ "$#" = 0 ];then set -- --skip addresses --skip burst --skip s10 --skip s23;fi
+        scenarios "$@" ;;
+    voice-settings)
+        for LVRS_POLICY in serverOrder preferring empty benchmark;do
+            LVRS_VERIFY=true
+            policy=$LVRS_POLICY
+            ciphers=aead_xchacha20_poly1305_rtpsize
+            if [ "$policy" = empty ];then ciphers=;policy=preferring;fi
+            set --
+            if [ "$policy" = serverOrder ];then
+                LVRS_VERIFY=false
+                set -- -e LAVALINK_SERVER_KOE_DAVE_LOGGING=false -e LAVALINK_SERVER_TIMEOUTS_CONNECT_TIMEOUT_MS=500 \
+                    -e LAVALINK_SERVER_KOE_GATEWAY_CONNECT_TIMEOUT_MS=500
+            fi
+            echo "Koe $LVRS_POLICY, TLS name verification $LVRS_VERIFY"
+            start rust -e LAVALINK_SERVER_KOE_VERIFYWSSHOSTNAME="$LVRS_VERIFY" \
+                -e LAVALINK_SERVER_KOE_CIPHER_PREFERENCE_POLICY="$policy" -e LAVALINK_SERVER_KOE_CIPHERS="$ciphers" "$@"
+            if [ "$LVRS_VERIFY" = false ];then scenarios s03 s18 s24 s33;else scenarios s18 s33;fi
+            docker rm -f "$name-rust" >/dev/null
+        done ;;
+    voice-buffers)
+        ret=0
+        for LVRS_BUFFER in ${LVRS_BUFFERS:-0 20 50 1000};do
+            echo "S20 buffer $LVRS_BUFFER ms"
+            start rust -e LAVALINK_SERVER_BUFFER_DURATION_MS="$LVRS_BUFFER"
+            scenarios s20 || ret=1
+            docker rm -f "$name-rust" >/dev/null
+        done
+        exit "$ret" ;;
+    voice-long)
+        start rust
+        threads=2
+        scenarios s10 s23 ;;
+    voice-burst)
+        start rust
+        scenarios burst ;;
+    listen)
+        # A single file, readable by UID 322. The voice and the server disappear at the end.
+        file=${1:-crates/server/src/samples/tone.aac}
+        case "$file" in /*) ;; *) file=$PWD/$file ;; esac
+        test -f "$file" || { echo "File missing" >&2;exit 1; }
+        docker run -d --name "$name-rust" --network "name=$network,alias=rust" \
+            --cpus 1 --memory 768m --read-only --cap-drop ALL --security-opt no-new-privileges \
+            -v "$dir/ca.crt:/tmp/ca.crt:ro" -e SSL_CERT_FILE=/tmp/ca.crt -e LAVALINK_SERVER_PASSWORD \
+            -e LAVALINK_SERVER_ALLOWEDHOSTS="$allowed" -e LAVALINK_SERVER_SOURCES_LOCAL=true \
+            -e LAVALINK_SERVER_LOCALROOT=/sample -v "$file:/sample/audio:ro" \
+            "${LVRS_IMAGE:-clinkstone:dev}" >/dev/null
+        scenarios --exact listen >&2
+        docker exec "$name-tests" cat /tmp/listen.pcm ;;
+    hostile)
+        # One attack per seven-second phase, with its number of connections.
+        first="idle:0 no-password:64 slow:1500 connections:3000 headers:200 body:32 authenticated-body:16 tracks:16 unread-responses:200 unread-websocket:16"
+        second="idle:0 slow:1500 cancellations:16 frames:12 unread-responses:200"
+        if [ "$#" != 0 ];then first=$*;second=$*;fi
+        ret=0
+        for http2 in ${LVRS_HTTP2:-false true};do
+            if "$http2";then LVRS_ATTACKS=$second;else LVRS_ATTACKS=$first;fi
+            echo "HTTP/2 $http2"
+            id=$(docker run -d --name "$name-rust" --network "name=$network,alias=rust" --cpus 1 --memory 768m \
+                --memory-swap 768m --read-only --cap-drop ALL --security-opt no-new-privileges --log-opt max-size=10m \
+                -v "$dir/ca.crt:/tmp/ca.crt:ro" -e SSL_CERT_FILE=/tmp/ca.crt -e LAVALINK_SERVER_PASSWORD \
+                -e SERVER_PORT=2333 -e LAVALINK_SERVER_ALLOWEDHOSTS="$allowed" -e LAVALINK_SERVER_SOURCES_HTTP=true \
+                -e SERVER_HTTP2_ENABLED="$http2" "${LVRS_IMAGE:-clinkstone:dev}")
+            # The path depends on Docker's cgroup driver.
+            cgroup=$(docker exec "$name-tests" find /sys/fs/cgroup -type d -name "*$id*" -prune | head -1)
+            docker exec -e LVRS_ATTACKS="$LVRS_ATTACKS" -e LVRS_CGROUP="$cgroup" -e LVRS_SIDE \
+                "$name-tests" timeout 540 "$LVRS_TLS/tests" --ignored --nocapture --exact hostile::hostile || ret=1
+            docker inspect -f 'Server {{.State.Status}}, out-of-memory killed: {{.State.OOMKilled}}' "$id"
+            docker logs "$id" 2>&1 | grep -v 'Authorization \(missing\|failed\)\|Authentication failed' | tail -5
+            docker rm -f "$id" >/dev/null
+        done
+        exit "$ret" ;;
+    radios)
+        site
+        alias=rust
+        chmod 644 "$dir/voice.key"
+        server_cpus="--cpu-period 10000 --cpu-quota 20000"
+        for PLAYERS in ${LVRS_PLAYERS:-1 2 5 25};do
+            for LAVALINK_SERVER_SHAREDSTREAMS in false true;do
+                export PLAYERS LAVALINK_SERVER_SHAREDSTREAMS
+                start rust --cap-drop ALL -e LAVALINK_SERVER_SHAREDSTREAMS
+                docker run --rm --name "$name-sampler" --network "container:$name-tests" \
+                    --pid "container:$name-rust" --cpus 1 --memory 768m --cap-drop ALL \
+                    -v "$dir:$LVRS_TLS:ro" -v "$dir/result:/result" -v "$dir/media:/signals:ro" \
+                    -e LVRS_TLS -e LAVALINK_SERVER_PASSWORD -e CODEC="${CODEC:-aac}" \
+                    -e PLAYERS -e LAVALINK_SERVER_SHAREDSTREAMS "$builder" sh -ec '
+                        export HZ=$(getconf CLK_TCK)
+                        exec timeout 60 "$LVRS_TLS/tests" --ignored --nocapture --exact transitions::radio'
+                docker rm -f "$name-rust" >/dev/null
+            done
+        done
+        ;;
+    transitions)
+        site
+        alias=rust
+        if [ -z "${LVRS_BEFORE-}" ];then
+            start rust
+            scenarios --exact transitions::continuity
+            exit 0
+        fi
+        chmod 644 "$dir/voice.key"
+        # A quota consumed in a burst on 25 threads must not freeze the pacing for 100 ms.
+        if [ "${LVRS_BOT_CPU:-0}" != 1 ];then server_cpus="--cpu-period 10000 --cpu-quota 20000";fi
+        mv "$dir/clinkstone" "$dir/after"
+        for label in ${LVRS_ORDER:-before after active};do
+            case "$label" in
+                before) cp "$LVRS_BEFORE" "$dir/clinkstone" ;;
+                after|active|plain|repeat) cp "$dir/after" "$dir/clinkstone" ;;
+                *) exit 2 ;;
+            esac
+            start rust --cap-drop ALL
+            docker run --rm --name "$name-sampler" --network "container:$name-tests" \
+                --pid "container:$name-rust" --cpus 1 --memory 768m --cap-drop ALL \
+                -v "$dir:$LVRS_TLS:ro" -v "$dir/result:/result" -e LVRS_TLS -e LAVALINK_SERVER_PASSWORD \
+                -e CODEC="${CODEC:-ogg}" -e LVRS_EFFECTS="$label" -e PLAYERS="${PLAYERS:-25}" "$builder" sh -ec '
+                    export HZ=$(getconf CLK_TCK)
+                    exec timeout 90 "$LVRS_TLS/tests" --ignored --nocapture --exact transitions::cost'
+            docker rm -f "$name-rust" >/dev/null
+        done
+        ;;
+    perf)
+        site
+        server_cpus="--cpus ${LVRS_PERF_CPUS:-1}"
+        # The measurement container without capabilities has no access to the host's private folder.
+        chmod 644 "$dir/voice.key"
+        echo "PERF host format players run RSS_MiB CPU_% p50_ms p99_ms max_ms packets min_per_player silences"
+        for n in ${LVRS_COUNTS:-1 25 100};do
+            for codec in ${LVRS_CODECS:-ogg mp3};do
+                for role in ${LVRS_SIDES:-reference rust};do
+                    case "$role" in rust|reference) : ;; *) exit 2 ;; esac
+                    alias=$role
+                    # Same user and same empty capabilities so that renice
+                    # can lower the priority without extra privilege.
+                    set -- --cap-drop ALL
+                    if [ -n "${LVRS_CPUSET-}" ];then set -- "$@" --cpuset-cpus "$LVRS_CPUSET";fi
+                    start "$role" "$@"
+                    # Same network as the fake Discord and visibility into /proc/1 of only the
+                    # server under test. The bench load stays in its own cgroup.
+                    docker run --rm --name "$name-sampler" --network "container:$name-tests" \
+                        --pid "container:$name-$role" --cpus 2 --memory 768m --cap-drop ALL \
+                        -v "$dir/tests:$LVRS_TLS/tests:ro" -v "$dir/voice.crt:$LVRS_TLS/voice.crt:ro" \
+                        -v "$dir/voice.key:$LVRS_TLS/voice.key:ro" -e LVRS_TLS -e LAVALINK_SERVER_PASSWORD -e LVRS_SIDE="$role" \
+                        -e PLAYERS="$n" -e CODEC="$codec" -e LVRS_NICE "$builder" sh -ec '
+                            export HZ=$(getconf CLK_TCK)
+                            exec timeout 220 "$LVRS_TLS/tests" --ignored --nocapture --exact perf'
+                    # Sample of the whole group, startup and connections included.
+                    docker exec "$name-$role" sh -c 'if [ -r /sys/fs/cgroup/cpu.stat ];then grep -E "^(nr_periods|nr_throttled|throttled_usec) " /sys/fs/cgroup/cpu.stat || :;fi'
+                    docker rm -f "$name-$role" >/dev/null
+                done
+            done
+        done
+        ;;
+    shoukaku)
+        deps=${LVRS_WS:-$dir/ws}
+        if [ -z "${LVRS_WS-}" ];then
+            mkdir "$deps"
+            curl --fail --silent --show-error --max-time 30 --max-filesize 1048576 \
+                https://registry.npmjs.org/ws/-/ws-8.21.0.tgz -o "$dir/ws.tgz"
+            echo "d08b726b3aae3a0fed5218a0d9a4b2ac8d75d4ad453a9271db55fe38e94eb4cf  $dir/ws.tgz" | shasum -a 256 -c - >/dev/null
+            tar -xzf "$dir/ws.tgz" -C "$deps" --strip-components=1
+        fi
+        source=${LVRS_SHOUKAKU:-$PWD/.refs/shoukaku-npm/package}
+        test -f "$deps/package.json"
+        test "$(jq -r .version "$source/package.json")" = 4.3.0
+        site
+        start reference
+        alias=rust
+        if [ -n "${LVRS_PLUGIN-}" ];then
+            test -s "$LVRS_PLUGIN"
+            allowed="radio.test,$allowed"
+            set --
+            if [ -n "${LVRS_AUDIOMACK-}" ];then
+                test -s "$LVRS_AUDIOMACK"
+                allowed="audiomack.com,$allowed"
+                openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=audiomack.com \
+                    -keyout "$dir/site.key" -out "$dir/request" 2>/dev/null
+                printf 'subjectAltName=DNS:audiomack.com\nextendedKeyUsage=serverAuth\n' >"$dir/extensions"
+                openssl x509 -req -in "$dir/request" -days 1 -CA "$dir/ca.crt" -CAkey "$dir/ca.key" \
+                    -CAcreateserial -extfile "$dir/extensions" -out "$dir/site.crt"
+                set -- --network-alias audiomack.com -v "$dir/site.key:/site.key:ro" -v "$dir/site.crt:/site.crt:ro" \
+                    -v "$PWD/plugins/audiomack/tests/song.html:/song.html:ro"
+            fi
+            docker run --init -d --rm --name "$name-radio" --network "$network" --network-alias radio.test "$@" \
+                --cpus .25 --memory 128m -v "$PWD/plugins/example-source/site.py:/site.py:ro" \
+                "$fixture" python3 -B /site.py >/dev/null
+            set --
+            if [ -n "${LVRS_AUDIOMACK-}" ];then
+                printf 'plugins.lavasrc.providers: ["exsearch:%%ISRC%%"]\n' > "$dir/providers.yml"
+                set -- -v "$LVRS_AUDIOMACK:/plugins/audiomack.wasm:ro" -w /opt/Lavalink \
+                    -v "$dir/providers.yml:/opt/Lavalink/application.yml:ro"
+            fi
+            start rust "$@" -v "$LVRS_PLUGIN:/plugins/example.wasm:ro" -e LAVALINK_PLUGINSDIR=/plugins
+        else
+            start rust
+        fi
+        scenarios --exact shoukaku &
+        running=$!
+        for _ in $(seq 1 800);do
+            if [ -s "$dir/result/rust" ] && [ -s "$dir/result/reference" ];then break;fi
+            sleep .1
+        done
+        test -s "$dir/result/reference"
+        docker run --init --rm --name "$name-bot" --memory 256m --cpus 1 --network "$network" \
+            -e LAVALINK_SERVER_PASSWORD -v "$dir/result:/result:ro" \
+            -v "$deps:/node_modules/ws:ro" -v "$source:/node_modules/shoukaku:ro" \
+            -v "$PWD/crates/bench/shoukaku.cjs:/shoukaku.cjs:ro" \
+            -e LVRS_PLUGIN -e LVRS_AUDIOMACK -v "$PWD/plugins/example-source/test.cjs:/example.cjs:ro" \
+            node@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e timeout 45 node /shoukaku.cjs
+        wait "$running"
+        if [ -z "${LVRS_PLUGIN-}" ];then
+            docker rm -f "$name-reference" >/dev/null
+            (name=$name-new; alias=new; start rust)
+            marker(){
+                for _ in $(seq 1 200);do
+                    if [ -s "$dir/result/$1" ];then return;fi
+                    sleep .1
+                done
+                echo "Shoukaku marker missing: $1" >&2
+                exit 1
+            }
+            scenarios --exact examples &
+            running=$!
+            marker endpoints
+            docker run --init --rm --name "$name-bot" --memory 256m --cpus 1 --network "$network" \
+                -e LAVALINK_SERVER_PASSWORD -v "$dir/result:/result" \
+                -v "$deps:/node_modules/ws:ro" -v "$source:/node_modules/shoukaku:ro" \
+                -v "$PWD/crates/bench/shoukaku.cjs:/shoukaku.cjs:ro" \
+                -v "$PWD/crates/bench/examples.cjs:/examples.cjs:ro" \
+                -v "$PWD/examples/shoukaku:/examples:ro" \
+                node@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e timeout 55 node /examples.cjs &
+            bot=$!
+            # The bot gets neither the Docker socket nor the stop command.
+            marker restart
+            docker rm -f "$name-rust" >/dev/null
+            marker removed
+            start rust
+            for _ in $(seq 1 40);do
+                if docker exec "$name-rust" /run/clinkstone healthcheck;then break;fi
+                sleep .1
+            done
+            echo ok >"$dir/result/restarted"
+            marker drained
+            docker stop -t 5 "$name-rust" >/dev/null
+            echo ok >"$dir/result/stopped"
+            wait "$bot"
+            wait "$running"
+        fi
+        if [ -n "${LVRS_AUDIOMACK-}" ] && [ -n "${LVRS_PLUGIN-}" ];then
+            docker exec "$name-rust" timeout 65 /run/clinkstone check audiomack=https://audiomack.com/burna-boy/song/last-last-us-version
+            status=0
+            docker exec "$name-rust" timeout 65 /run/clinkstone check audiomack=https://audiomack.com/burna-boy/song/absent || status=$?
+            test "$status" = 2
+        fi
+        ;;
+    session|playback|cross|rotation)
+        if [ "$profile" = cross ] || [ "$profile" = playback ];then site;fi
+        start reference -e LAVALINK_SERVER_PLAYER_UPDATE_INTERVAL=1 -e LAVALINK_SERVER_TRACK_STUCK_THRESHOLD_MS=500
+        alias=rust
+        start rust -e LAVALINK_SERVER_PLAYER_UPDATE_INTERVAL=1 -e LAVALINK_SERVER_TRACK_STUCK_THRESHOLD_MS=500
+        if [ "$#" = 0 ];then
+            case "$profile" in
+                session) threads=3;set -- s06 s14 s22 operations::diagnostic operations::takeover ;;
+                playback) set -- controls chaining next_track playback_ ;;
+                cross) set -- cross ;;
+                rotation) set -- rotation ;;
+            esac
+        fi
+        if [ "$profile" = cross ] || [ "$profile" = session ];then
+            counts(){
+                docker exec "$name-rust" sh -ec '
+                    awk "/^Threads:/{printf \"%s \", \$2}" /proc/1/status
+                    ls -1 /proc/1/fd | wc -l'
+            }
+            verify(){
+                for _ in $(seq 1 32);do
+                    after=$(counts)
+                    if [ "$after" = "$base" ];then break;fi
+                    sleep .5
+                done
+                echo "Threads and descriptors after $1 $after"
+                test "$after" = "$base"
+            }
+            scenarios --exact warmup
+            sleep 12
+            base=$(counts)
+            echo "Threads and descriptors at rest $base"
+        fi
+        if [ "$profile" = cross ];then
+            scenarios --exact cross
+            verify cross
+            scenarios --exact cross_players
+            verify cross_players
+            scenarios --exact cross_term &
+            running=$!
+            for _ in $(seq 1 200);do if [ -f "$dir/result/terminate" ];then break;fi;sleep .1;done
+            test -f "$dir/result/terminate"
+            docker kill --signal TERM "$name-rust" >/dev/null
+            wait "$running"
+            for _ in $(seq 1 32);do
+                status=$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' "$name-rust")
+                if [ "$status" = "exited 0" ];then break;fi
+                sleep .5
+            done
+            echo "After SIGTERM $status"
+            test "$status" = "exited 0"
+        elif [ "${1-}" = outages::pause ];then
+            snapshot() {
+                docker exec "$name-rust" sh -ec '
+                    grep -E "^(Threads|RssAnon|VmRSS):" /proc/1/status
+                    ls -1 /proc/1/fd | wc -l
+                    grep -h "^player-track" /proc/1/task/*/comm | wc -l'
+            }
+            sleep 12
+            snapshot
+            scenarios "$@" &
+            running=$!
+            for _ in $(seq 1 300);do
+                if [ -f "$dir/result/paused-rust" ] && [ -f "$dir/result/paused-ref" ];then break;fi
+                sleep .1
+            done
+            test -f "$dir/result/paused-rust"
+            test -f "$dir/result/paused-ref"
+            sleep 3
+            touch "$dir/media/freeze"
+            sleep 64
+            snapshot
+            wait "$running"
+            sleep 12
+            snapshot
+        else
+            scenarios "$@"
+            if [ "$profile" = session ];then verify session;fi
+        fi
+        ;;
+esac

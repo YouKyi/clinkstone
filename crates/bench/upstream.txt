@@ -1,0 +1,12 @@
+# Project, version to compare, last commit reviewed. The validated reference stays independent.
+lavalink-devs/youtube-source 1.18.2 cf4e0c0d55f63549405160682380c68430d499d8
+yt-dlp/ejs 0.9.0 5af8de3bb853104ef77f0718d3f08cd75e7735f6
+lavalink-devs/lavaplayer 2.2.7 943194644f4025f7e753c2a8b6a246a5c2460a35
+topi314/LavaSrc 4.8.3 43a6bb5528e8ae8e5210b01a791407586efe9595
+lavalink-devs/Lavalink 4.3.0 cb2b3b4ad3a302f2c0f511d5ec04788657e2d133
+KyokoBot/koe 3.2.0 77a9c9faa1dbbb6d5b5010ffb7161ce75fd1af46
+discord/libdave v1.3.0/cpp b5463c443df74db75a713c775b09a847621e6d62
+topi314/LavaSearch 1.0.0 b6fbb8e5d820dfdadc32e6710c22c1012ea6d293
+topi314/LavaLyrics 1.1.0 9a4952865780be328f67f03ebf4a3ced6bbfa803
+topi314/Sponsorblock-Plugin 3.0.1 e6569cef045082ad783933074759e1535c32b516
+Devoxin/LavaDSPX-Plugin 0.0.5 f76f319af4ae81e626266a02fa948d609b454302

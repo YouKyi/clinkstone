@@ -1,0 +1,48 @@
+[package]
+name = "sources"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+soundcloud-tests = []
+sites-tests = []
+youtube-tests = []
+lavasrc-tests = []
+
+[lints]
+workspace = true
+
+[dependencies]
+media = { path = "../media", default-features = false }
+track = { path = "../track" }
+async-compression = { version = "0.4", features = ["tokio", "gzip", "deflate", "zlib"] }
+base64ct = { version = "1", features = ["alloc"] }
+cookie_store = { version = "0.22", default-features = false }
+futures-util = "0.3"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+md-5 = "0.11"
+quick-xml = { version = "0.43", features = ["escape-html"] }
+rand = "0.10"
+regex = { version = "1", default-features = false, features = ["std", "unicode-gencat"] }
+rustix = { version = "1", features = ["fs", "process"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+time = { version = "0.3", features = ["parsing"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+tokio-util = { version = "0.7", features = ["io"] }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+url = "2"
+wasmi = { version = "=2.0.6", default-features = false, features = ["stable", "std", "validate", "auto-dispatch"] }
+webpki-roots = "1"
+
+[dev-dependencies]
+davey = "0.2.1"
+opus = "0.4"
+player = { path = "../player" }
+tokio = { version = "1", features = ["test-util"] }

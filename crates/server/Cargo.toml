@@ -1,0 +1,55 @@
+[package]
+name = "clinkstone"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "time", "sync", "signal", "io-util"] }
+hyper = { version = "1", features = ["http1", "http2", "server"] }
+hyper-util = { version = "0.1", features = ["tokio", "server-auto", "http1", "http2"] }
+http-body-util = "0.1"
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
+getrandom = "0.4"
+sha2 = "0.10"
+hmac = "0.12"
+subtle = "2.6"
+serde-saphyr = { version = "3", default-features = false, features = ["deserialize"] }
+form_urlencoded = "1.2"
+percent-encoding = "2"
+track = { path = "../track" }
+sources = { path = "../sources" }
+player = { path = "../player" }
+media = { path = "../media", default-features = false }
+voice = { path = "../voice" }
+url = "2"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+time = "0.3"
+flate2 = "1"
+rawzip = "0.5"
+base64 = "0.23"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+landlock = "0.4.8"
+rustix = { version = "1", features = ["process"] }
+
+[target.'cfg(target_arch = "arm")'.dependencies]
+# The presence of arm_neon.h does not guarantee NEON on ARMv7.
+opusic-sys = { version = "0.7.9", features = ["no-simd"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util", "io-util"] }
+
+[features]
+default = ["he-aac"]
+he-aac = ["media/he-aac"]
+java = []
+# The fake SoundCloud site only exists on the bench's private Docker network.
+bench-soundcloud = []

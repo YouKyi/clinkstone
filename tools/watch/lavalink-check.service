@@ -1,0 +1,15 @@
+[Unit]
+Description=Audio source check
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+StateDirectory=lavalink-check
+WorkingDirectory=/opt/Lavalink
+EnvironmentFile=-/etc/lavalink/check.env
+ExecStart=/usr/bin/python3 -B /opt/Lavalink/watch.py
+TimeoutStartSec=105
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

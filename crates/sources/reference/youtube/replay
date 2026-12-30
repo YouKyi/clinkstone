@@ -1,0 +1,48 @@
+#!/bin/sh
+# The shared directory contains test data. Each HTTPS host points to the container's loopback.
+set -eu
+src=$PWD/crates/sources/reference/youtube
+version=$3
+jar=$5
+work=$PWD/target/youtube/replay-$version
+mkdir -p "$work"
+prefix=$1
+image=$2
+hosts=
+for h in youtubei.googleapis.com www.youtube.com music.youtube.com rr.googlevideo.com api.github.com script.test service.test; do
+    hosts="$hosts --add-host $h:127.0.0.1"
+done
+fixture() {
+    # shellcheck disable=SC2086
+    docker run --init --cpus 1 --memory 768m --network none $hosts \
+      -v "$src:/src:ro" -v "$work:/work" "$@"
+}
+fixture --rm --name "$prefix-prepare" "$image" sh /src/prepare
+set -- --name "$prefix-site" -d -e "YT_VERSION=$version" -e "YT_SHA256=$4"
+if [ -n "$jar" ]; then
+    set -- "$@" -v "$jar:/ref/plugins/youtube-plugin.jar:ro"
+fi
+site=$(fixture "$@" "$image" python3 -B /src/fake.py)
+cleanup() {
+    docker rm -f "$site" >/dev/null
+    for name in root.key key.pem trust.p12; do
+        if [ -f "$work/$name" ]; then rm -f "$work/$name"; fi
+    done
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+docker exec "$site" timeout 180 python3 -B /src/reference.py || {
+    tail -25 "$work/java.log"
+    docker logs --tail 10 "$site"
+    exit 1
+}
+docker exec "$site" timeout 90 javac -proc:none -d /work /src/Timing.java
+docker exec "$site" timeout 150 /jre/bin/java -Xmx320m -XX:ActiveProcessorCount=1 \
+    -Djavax.net.ssl.trustStore=/work/trust.p12 -Djavax.net.ssl.trustStorePassword=changeit Timing >"$work/timing.log" 2>&1 || {
+    tail -20 "$work/timing.log"
+    exit 1
+}
+echo 'Reference finished'
+LVRS_CPUS=1 LVRS_DOCKER="--name $prefix-rust --network container:$site -v $work:/work -e SSL_CERT_FILE=/work/ca.pem" \
+        tools/cargo test --release --offline --locked -p sources --features youtube-tests --lib youtube:: -- --include-ignored --skip youtube::real:: --nocapture
+docker exec "$site" timeout 15 python3 -B /src/compare.py

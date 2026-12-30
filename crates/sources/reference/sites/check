@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../../../.."
+src=$PWD/crates/sources/reference/sites
+work=$PWD/target/sites
+mkdir -p "$work"
+prefix=lvrs-sites-$$
+image=$prefix-ref
+hosts='bandcamp.com a.bandcamp.com www.twitch.tv twitch.tv go.twitch.tv m.twitch.tv gql.twitch.tv usher.ttvnw.net vimeo.com www.vimeo.com api.vimeo.com player.vimeo.com www.nicovideo.jp ext.nicovideo.jp nicovideo.jp sp.nicovideo.jp nico.ms api.dmc.nico audio.test getyarn.io beam.pro mixer.com music.yandex.ru'
+aliases=
+for host in $hosts; do aliases="$aliases --add-host $host:127.0.0.1"; done
+cleanup() {
+    docker container rm -f "$prefix-site" "$prefix-java" "$prefix-prepare" \
+        "$prefix-rust" "$prefix-tests" >/dev/null 2>&1 || true
+    wait || true
+    docker image rm "$image" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+fixture() {
+    docker run --init --cpus 1 --memory 768m --network none --rm -v "$src:/src:ro" -v "$work:/work" "$@"
+}
+LVRS_DOCKER="--name $prefix-tests" tools/cargo test --locked -p sources --features sites-tests --lib &
+tests=$!
+docker build -q -t "$image" - <"$src/../Dockerfile"
+fixture --name "$prefix-prepare" "$image" sh /src/prepare $hosts
+fixture --name "$prefix-java" $aliases "$image" timeout 210 python3 /src/load.py &
+java=$!
+site=$(fixture --name "$prefix-site" -d "$image" python3 /src/site.py rust)
+wait "$tests"
+docker exec "$site" timeout 15 sh -c 'until test -f /work/rust/ready; do sleep 0.1; done'
+LVRS_DOCKER="--name $prefix-rust --network container:$site -v $work:/work -v $work/hosts:/etc/hosts:ro -e SSL_CERT_FILE=/work/ca.pem" \
+    tools/cargo test --locked --offline -p sources --features sites-tests --lib sites_tests::replay -- --ignored --exact --nocapture
+wait "$java"
+docker exec "$site" timeout 30 python3 /src/compare.py

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Manual run, excluded from check. No audio file is written.
+set -eu
+cd "$(dirname "$0")/../../../.."
+LVRS_DOCKER="--name lvrs-soundcloud-live-$$ -e SC_LIVE=1" \
+    tools/cargo test --locked -p sources --features soundcloud-tests --lib soundcloud::live::launch -- --ignored --exact --nocapture

@@ -1,0 +1,245 @@
+# Outside the workspace: cargo-fuzz imposes its own build options.
+# Run with tools/fuzz.
+[package]
+name = "lvrs-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+# The rest and yaml targets compile the server binary, which expects these variables.
+build = "../crates/server/build.rs"
+autobins = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)', 'cfg(feature, values("bench-soundcloud"))'] }
+
+[patch.crates-io]
+openmls_rust_crypto = { path = "../crates/openmls_rust_crypto" }
+
+# Debug checks stay enabled, except in tls_codec: dave.rs catches its
+# assertions, which production does not compile, whereas libFuzzer stops at the first one.
+[profile.release]
+debug = "line-tables-only"
+debug-assertions = true
+overflow-checks = true
+
+[profile.release.package.tls_codec]
+debug-assertions = false
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+rustix = { version = "1", features = ["process", "time"] }
+base64 = "0.23"
+media = { path = "../crates/media" }
+player = { path = "../crates/player" }
+sources = { path = "../crates/sources" }
+track = { path = "../crates/track" }
+voice = { path = "../crates/voice" }
+fake-discord = { path = "../crates/fake-discord" }
+# Server dependencies, for rest and yaml.
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "time", "sync", "signal", "io-util"] }
+hyper = { version = "1", features = ["http1", "http2", "server"] }
+hyper-util = { version = "0.1", features = ["tokio", "server-auto", "http1", "http2"] }
+http-body-util = "0.1"
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
+getrandom = "0.4"
+subtle = "2.6"
+serde-saphyr = { version = "3", default-features = false, features = ["deserialize"] }
+form_urlencoded = "1.2"
+url = "2"
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+time = "0.3"
+flate2 = "1"
+landlock = "0.4.8"
+
+[[bin]]
+name = "wav"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "matroska"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "mp4"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "flac"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "ogg"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "mp3"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "adts"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "mpegts"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "lists"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "vorbis"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "aac"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "opus"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "pcm"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "track"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "http"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "url"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "json"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "plugin"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "hls"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "bandcamp"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "niconico"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "twitch"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "vimeo"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "soundcloud"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "youtube"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "gateway"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "wire"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "discovery"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "mls"
+path = "target.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "rest"
+path = "../crates/server/src/main.rs"
+test = false
+doc = false
+
+[[bin]]
+name = "yaml"
+path = "../crates/server/src/main.rs"
+test = false
+doc = false

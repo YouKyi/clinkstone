@@ -1,0 +1,6 @@
+#!/bin/sh
+# Keeps the entry point of the reference alone.
+set -eu
+export LVRS_SIDE=reference
+if [ "$#" = 0 ]; then set -- s01 s05 s13 s18 s19 s23 s24 s27; fi
+exec "$(dirname "$0")/../voice/check" "$@"

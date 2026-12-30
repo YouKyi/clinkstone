@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public sample key from RFC 6455, in the WebSocket tests"
+regexes = ['''^dGhlIHNhbXBsZSBub25jZQ==$''']

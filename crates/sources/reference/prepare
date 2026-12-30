@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+javac --release 17 -proc:none -d . /src/Reference.java
+ffmpeg -v error -y -f lavfi -i 'sine=frequency=340:duration=0.4:sample_rate=48000' -ac 2 -bitexact tone.wav
+ffmpeg -v error -y -i tone.wav -c:a aac -f mpegts tone.ts
+ffmpeg -v error -y -i tone.wav -map_metadata -1 -id3v2_version 0 -b:a 128k tone.mp3
+printf '#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\nhttp://127.0.0.1:18088/hls/first\n' >local.m3u
+printf 'http://127.0.0.1:18088/wav\n' >plain.txt
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -x509 -days 1 -subj /CN=Test -keyout ca.key -out ca.pem
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=localhost -keyout site.key -out site.csr
+printf 'subjectAltName=DNS:localhost\nbasicConstraints=CA:FALSE\n' >extensions
+openssl x509 -req -in site.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 1 -extfile extensions -out site.crt
+: > empty.pem
+: > sni

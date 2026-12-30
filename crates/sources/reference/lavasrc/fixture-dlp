@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+if [ "$1" = limits ]; then
+    test "$3" = -- && test "$#" -eq 4 || exit 4
+    case "$4" in
+        ytsearch10:oversize) exec head -c 4194305 /dev/zero ;;
+        ytsearch10:failed) echo "fake-secret" >&2; exit 5 ;;
+        ytsearch10:wait)
+            sleep 30 &
+            echo "$$ $!" >"$2"
+            wait
+            ;;
+        'ytsearch3:--flag $HOME') echo '{"_type":"video","id":"ok","title":"A","uploader":"B"}' ;;
+        *) exit 6 ;;
+    esac
+    exit 0
+fi
+for arg do last=$arg; done
+case "$last" in
+    ytsearch10:a|ytsearch3:*) extractor=youtube:search ;;
+    *'list=RD'*) test "$6" = --playlist-items && test "$7" = 1:25 || exit 3; extractor=youtube:tab ;;
+    *youtu.be/abcd)
+      if [ "$3" = "-f" ]; then
+        echo '{"url":"https://audio.test/sound.mp4","ext":"mp4"}'
+      else
+        echo '{"_type":"video","id":"abcd","title":"Vidéo","uploader":"A","duration":1,"webpage_url":"https://youtu.be/abcd"}'
+      fi
+      exit 0 ;;
+    *) exit 2 ;;
+esac
+printf '{"_type":"playlist","title":"Liste","extractor":"%s","webpage_url":"https://www.youtube.com/playlist?list=RDabc","entries":[{"ie_key":"Other"},{"ie_key":"Youtube","id":"abcd","title":"Vidéo","uploader":"A","duration":1,"url":"https://youtu.be/abcd"}]}\n' "$extractor"

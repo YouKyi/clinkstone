@@ -1,0 +1,37 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../../../.."
+src=$PWD/crates/sources/reference/lavasrc
+work=$PWD/target/lavasrc
+mkdir -p "$work"
+prefix=lvrs-lavasrc-$$
+image=$prefix-ref
+jar=${LVRS_REFS:-$PWD/.refs}/plugins/lavasrc-plugin-4.8.3.jar
+test -r "$jar"
+hosts='audio.test api.flowery.pw api.spotify.com accounts.spotify.com open.spotify.com spotify.link api-partner.spotify.com spclient.wg.spotify.com api.music.apple.com api.tidal.com www.jiosaavn.com api.deezer.com www.deezer.com deezer.page.link link.deezer.com api.vk.com api.music.yandex.net www.qobuz.com'
+hosts="$hosts lrclib.net music.youtube.com suggestqueries-clients6.youtube.com"
+aliases=
+for host in $hosts; do aliases="$aliases --add-host $host:127.0.0.1"; done
+cleanup() {
+    docker container rm -f "$prefix-site" "$prefix-java" "$prefix-prepare" "$prefix-rust" "$prefix-tests" >/dev/null 2>&1 || true
+    wait || true
+    docker image rm "$image" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+fixture() {
+    docker run --init --cpus 1 --memory 768m --network none --rm -v "$src:/src:ro" -v "$work:/work" "$@"
+}
+LVRS_DOCKER="--name $prefix-tests" tools/cargo test --locked -p sources --features lavasrc-tests --lib lavasrc &
+tests=$!
+docker build -q -t "$image" - <"$src/../Dockerfile"
+fixture --name "$prefix-prepare" "$image" sh /src/prepare $hosts
+fixture --name "$prefix-java" $aliases -v "$jar:/work/java/plugins/lavasrc-plugin-4.8.3.jar:ro" "$image" timeout 180 python3 /src/load.py &
+java=$!
+site=$(fixture --name "$prefix-site" -d "$image" python3 /src/site.py rust)
+wait "$tests"
+docker exec "$site" timeout 15 sh -c 'until test -f /work/rust/ready; do sleep 0.1; done'
+LVRS_DOCKER="--name $prefix-rust --network container:$site -v $work:/work -v $src:/src:ro -v $work/hosts:/etc/hosts:ro -e SSL_CERT_FILE=/work/ca.pem" \
+    tools/cargo test --offline --locked -p sources --features lavasrc-tests --lib lavasrc::replay::replay -- --ignored --exact --nocapture
+wait "$java"
+docker exec "$site" timeout 30 python3 /src/compare.py

@@ -1,0 +1,21 @@
+{
+  "agent": "Apache-HttpClient/4.5.14 (Java/25.0.5.1)",
+  "player":"https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false",
+  "search":"https://youtubei.googleapis.com/youtubei/v1/search?prettyPrint=false",
+  "music":"https://music.youtube.com/youtubei/v1/search?prettyPrint=false",
+  "next":"https://youtubei.googleapis.com/youtubei/v1/next?prettyPrint=false",
+  "browse":"https://youtubei.googleapis.com/youtubei/v1/browse?prettyPrint=false",
+  "visitor":"https://youtubei.googleapis.com/youtubei/v1/visitor_id",
+  "home":"https://www.youtube.com/",
+  "configStart":"ytcfg.set(",
+  "embed":"https://www.youtube.com/embed/",
+  "embedUrl":"https://google.com",
+  "embedAgent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+  "scriptMarker":"\"jsUrl\":\"",
+  "searchParams":"EgIQAfABAQ==",
+  "musicParams":"Eg-KAQwIARAAGAAgACgAMABqChADEAQQCRAFEAo=",
+  "scriptSeconds":86400,
+  "visitorSeconds":600,
+  "blockBytes":11862014,
+  "formats":[["audio/webm","opus"],["audio/webm","vorbis"],["audio/mp4","mp4a.40.2"],["video/webm","vorbis"],["video/mp4","mp4a.40.2"]]
+}

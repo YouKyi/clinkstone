@@ -1,0 +1,24 @@
+#!/bin/sh
+# Delivered image, under the README restrictions: it starts, rejects without password and answers with it.
+set -eu
+image=${LVRS_IMAGE:-clinkstone:dev}
+name=lvrs-check-$$
+LAVALINK_SERVER_PASSWORD=$(openssl rand -hex 24)
+export LAVALINK_SERVER_PASSWORD
+trap 'docker rm -f "$name" >/dev/null 2>&1 || :' EXIT
+trap 'exit 1' HUP TERM INT
+docker run -d --name "$name" --read-only --cap-drop ALL --security-opt no-new-privileges \
+    --memory 768m --cpus 1 -p 127.0.0.1::2333 -e LAVALINK_SERVER_PASSWORD "$image" >/dev/null
+for _ in $(seq 1 50); do
+    if docker exec "$name" clinkstone healthcheck 2>/dev/null; then break; fi
+    sleep .2
+done
+docker exec "$name" clinkstone check
+url=http://$(docker port "$name" 2333/tcp)/v4/info
+status() { curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$@"; }
+test "$(status "$url")" = 401
+test "$(status -H 'Authorization: wrong' "$url")" = 403
+# The password goes through standard input, never through the process list.
+printf 'header = "Authorization: %s"\n' "$LAVALINK_SERVER_PASSWORD" |
+    curl -fsS --max-time 5 -K - "$url" | jq -e '.version.semver == "4.3.0"' >/dev/null
+echo "Image $image checked"

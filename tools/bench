@@ -1,0 +1,162 @@
+#!/bin/sh
+# tools/bench [--self] [api|tracks|filters|defaults|lifetime|logs|logs-all|logs-min|logs-off|logs-level|metrics|metrics-default|metrics-off|h2|h2-off ...]
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+case "${1-}" in
+    youtube|lavasrc|plugins|host|playback|session|cross|rotation|shoukaku|listen|voice|voice-settings|voice-buffers|voice-long|voice-burst|perf|hostile|transitions|radios)
+        exec sh crates/bench/assembly "$@"
+        ;;
+esac
+ref=ghcr.io/lavalink-devs/lavalink:4.3.0@sha256:8fa81eeb4d7599536a4dfc2a4f1faab1b963280f63ae8c96805bc48672a85a8d
+network=lvrs-${LVRS_BENCH_NAME:-bench}-$$
+self=false
+if [ "${1-}" = --self ]; then self=true; shift; fi
+if [ "$#" = 0 ]; then set -- api tracks filters defaults lifetime logs logs-all logs-min logs-off logs-level metrics metrics-default metrics-off h2 h2-off; fi
+if "$self"; then
+    tools/cargo build --locked -p bench
+else
+    LVRS_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+    LVRS_COMMIT=$(git rev-parse --short HEAD)
+    LVRS_COMMIT_TIME=$(git log -1 --format=%ct)
+    export LVRS_BRANCH LVRS_COMMIT LVRS_COMMIT_TIME
+    LVRS_DOCKER="--name $network-build -e LVRS_BRANCH -e LVRS_COMMIT -e LVRS_COMMIT_TIME" tools/cargo build --locked -p bench -p clinkstone
+fi
+build=lvrs-build:$(shasum -a 256 tools/rust.Dockerfile | cut -c1-12)
+run=$network
+ids=
+net=
+client=
+bins=
+cleanup() {
+    # Only remove the containers of this run.
+    for id in $ids $client; do docker rm -f "$id" >/dev/null 2>&1 || :; done
+    ids=
+    if [ -n "$bins" ]; then docker volume rm "$bins" >/dev/null; bins=; fi
+    if [ -n "$net" ]; then docker network rm "$net" >/dev/null; net=; fi
+}
+trap 'cleanup' EXIT
+trap 'exit 1' INT TERM
+net=$(docker network create --internal "$network")
+# A simultaneous build in lvrs-target can replace the binaries between two profiles.
+bins=$(docker volume create "$run-bins")
+docker run --rm --name "$run-copy" --network none --cpus 1 --memory 256m -v lvrs-target:/target:ro -v "$bins:/bin-run" \
+    "$build" sh -ec 'cp /target/debug/bench /bin-run/
+    if [ "$1" = false ]; then cp /target/debug/clinkstone /bin-run/; fi' sh "$self"
+BENCH_PASSWORD=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+export BENCH_PASSWORD
+start() {
+    role=$1
+    shift
+    if "$self" || [ "$role" = reference ]; then
+        set -- "$@" -e JAVA_TOOL_OPTIONS=-Xmx384m "$ref"
+    else
+        set -- "$@" -v "$bins:/bin-run:ro" -w /opt/Lavalink "$build" /bin-run/clinkstone
+    fi
+    id=$(docker run --name "$run-$role" -d --network "$network" --network-alias "$role" \
+        --memory 768m --cpus 1 -e BENCH_PASSWORD "$@")
+    ids="$ids $id"
+}
+# CFG-023 exits before any read of the configuration, without even a password.
+check_version() {
+    flag=$1
+    upstream=$(docker run --name "$run-version" --network none --rm --cpus 1 --memory 768m \
+        -e JAVA_TOOL_OPTIONS=-Xmx384m "$ref" "$flag")
+    local_version=$(docker run --name "$run-version" --network none --rm --cpus 1 --memory 768m \
+        -v "$bins:/bin-run:ro" "$build" timeout 10 /bin-run/clinkstone "$flag")
+    for field in Version: Lavaplayer; do
+        expected=$(printf '%s\n' "$upstream" | awk -v key="$field" '$1 == key {print $2}')
+        actual=$(printf '%s\n' "$local_version" | awk -v key="$field" '$1 == key {print $2}')
+        if [ -z "$expected" ] || [ "$actual" != "$expected" ]; then
+            echo "CFG-023 version difference for $field" >&2
+            exit 1
+        fi
+    done
+    echo "CFG-023 $flag matches"
+}
+result=0
+for profile do
+    echo "=== $profile ==="
+    file_name=$profile
+    port=2333
+    case "$profile" in
+      youtube|lavasrc|plugins) sh crates/bench/assembly "$profile" || result=1; continue ;;
+      defaults)
+        if ! "$self"; then
+            check_version -v
+            check_version --version
+        fi
+        port=8080
+        export LAVALINK_SERVER_PASSWORD="$BENCH_PASSWORD"
+        ;;
+      metrics|metrics-default|metrics-off|lifetime|logs-off|h2|h2-off) file_name=api ;;
+      logs|logs-all|logs-min|logs-level) file_name=logs ;;
+      api|tracks|filters) ;;
+      *) echo "Unknown profile" >&2; exit 2 ;;
+    esac
+    for role in reference candidate; do
+        if [ "$profile" = defaults ]; then
+            start "$role" -e LAVALINK_SERVER_PASSWORD
+        else
+            file="$PWD/crates/bench/config/$file_name.yml:/opt/Lavalink/application.yml:ro"
+            if [ "$profile" = h2 ]; then
+                start "$role" -v "$file" -e SERVER_HTTP2_ENABLED=true
+            elif [ "$profile" = metrics ]; then
+                start "$role" -v "$file" -e METRICS_PROMETHEUS_ENABLED=true -e METRICS_PROMETHEUS_ENDPOINT=/probe
+            elif [ "$profile" = metrics-default ]; then
+                start "$role" -v "$file" -e METRICS_PROMETHEUS_ENABLED=true
+            elif [ "$profile" = logs-level ]; then
+                start "$role" -v "$file" -e LOGGING_LEVEL_LAVALINK_SERVER_IO=WARN
+            elif [ "$profile" = logs-all ]; then
+                start "$role" -v "$file" -e LOGGING_REQUEST_INCLUDECLIENTINFO=true \
+                    -e LOGGING_REQUEST_INCLUDEHEADERS=true -e LOGGING_REQUEST_BEFOREREQUEST=true \
+                    -e LOGGING_REQUEST_MAXPAYLOADLENGTH=13
+            elif [ "$profile" = logs-min ]; then
+                start "$role" -v "$file" -e LOGGING_REQUEST_INCLUDEQUERYSTRING=false \
+                    -e LOGGING_REQUEST_INCLUDEPAYLOAD=false
+            elif [ "$profile" = filters ]; then
+                start "$role" -v "$file" -e LAVALINK_SERVER_FILTERS_CHANNEL_MIX=false \
+                    -e LAVALINK_SERVER_FILTERS_VOLUME=false -e LAVALINK_SERVER_SOURCES_LOCAL=false
+            else
+                start "$role" -v "$file"
+            fi
+        fi
+    done
+    client=$(docker run -d --name "$run-client" --network "$network" -e BENCH_PASSWORD \
+        --memory 768m --cpus 1 -v "$bins:/bin-run:ro" "$build" /bin-run/bench \
+        --profile "$profile" --reference "reference:$port" --candidate "candidate:$port")
+    if [ "$profile" = lifetime ]; then
+        ready=0
+        docker logs -f "$client" 2>&1 | while IFS= read -r line; do
+            printf '%s\n' "$line"
+            if [ "$line" = 'WSK-012 ready' ]; then
+                ready=$((ready+1))
+                if [ "$ready" = 2 ]; then
+                    for id in $ids; do docker kill --signal TERM "$id" >/dev/null; done
+                fi
+            fi
+        done
+    else
+        docker logs -f "$client"
+    fi
+    [ "$(docker wait "$client")" = 0 ] || result=1
+    case "$profile" in
+      logs*)
+        mode=rust
+        if "$self"; then mode=java; fi
+        # No reference log on the terminal, even on failure.
+        {
+            docker logs --tail 256 "$run-reference" 2>&1
+            printf '\n--- candidate ---\n'
+            docker logs --tail 256 "$run-candidate" 2>&1
+        } | docker run --rm -i --name "$run-logs" --network none --cpus 1 --memory 768m \
+            -v "$bins:/bin-run:ro" "$build" timeout 10 /bin-run/bench --logs "$profile" "$mode" || result=1
+        ;;
+    esac
+    docker rm "$client" >/dev/null
+    client=
+    for id in $ids; do docker rm -f "$id" >/dev/null; done
+    ids=
+done
+cleanup
+trap - EXIT
+exit "$result"

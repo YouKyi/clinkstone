@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+mkdir -p java/plugins rust
+rm -f test.p12 java/ready rust/ready
+cp /etc/hosts hosts
+for host in "$@"; do
+    echo "127.0.0.1 $host" >>hosts
+    san="${san:+$san,}DNS:$host"
+done
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -x509 -days 1 -subj /CN=Sites -keyout ca.key -out ca.pem
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=audio.test -keyout site.key -out site.csr
+printf 'subjectAltName=%s\nbasicConstraints=CA:FALSE\n' "$san" >extensions
+openssl x509 -req -in site.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 1 -extfile extensions -out site.crt
+keytool -importcert -storepass changeit -keystore ./test.p12 -noprompt -alias sites -file ca.pem
+ffmpeg -v error -y -f lavfi -i 'sine=frequency=422:sample_rate=48000:duration=1' -ac 2 -map_metadata -1 -id3v2_version 0 -write_xing 0 -b:a 128k sound.mp3
+ffmpeg -v error -y -i sound.mp3 -c:a aac -movflags +faststart sound.mp4
+ffmpeg -v error -y -i sound.mp4 -c:a copy -f mpegts sound.ts
+python3 /src/cases.py

@@ -1,0 +1,17 @@
+#!/bin/sh
+# The installable modules stay out of the image, the SDK and the bench modules.
+set -eu
+cd "$(dirname "$0")/.."
+export SOURCE_DATE_EPOCH=0 CARGO_PROFILE_RELEASE_OPT_LEVEL=z
+target=${CARGO_TARGET_DIR:-plugins/target}
+mkdir -p target/sources
+for name in audiomack audius; do
+    # The module's initial stack is also allocated for describe at startup.
+    cargo rustc --locked --manifest-path plugins/Cargo.toml --release \
+        --target-dir "$target" --target wasm32-unknown-unknown -p "$name" -- -C link-arg=-zstack-size=98304
+    cp "$target/wasm32-unknown-unknown/release/$name.wasm" target/sources/
+done
+cd target/sources
+sha256sum audiomack.wasm audius.wasm > SHA256SUMS
+sha256sum --check SHA256SUMS
+wc -c audiomack.wasm audius.wasm

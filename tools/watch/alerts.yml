@@ -1,0 +1,27 @@
+groups:
+  - name: sources
+    rules:
+      - alert: LavalinkSourceFailures
+        expr: |
+          (
+            sum by (source, stage) (increase(lavalink_source_requests_total{result=~"changed|unavailable"}[30m]))
+            / sum by (source, stage) (increase(lavalink_source_requests_total[30m]))
+          ) > 0.25
+          and sum by (source, stage) (increase(lavalink_source_requests_total[30m])) >= 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Frequent failures on {{ $labels.source }} ({{ $labels.stage }})'
+      - alert: LavalinkSourceOutage
+        expr: |
+          (
+            sum by (source, stage) (increase(lavalink_source_requests_total{result=~"denied|limited|network|changed|unavailable"}[30m]))
+            / sum by (source, stage) (increase(lavalink_source_requests_total[30m]))
+          ) > 0.80
+          and sum by (source, stage) (increase(lavalink_source_requests_total[30m])) >= 20
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Source almost unavailable on {{ $labels.source }} ({{ $labels.stage }})'

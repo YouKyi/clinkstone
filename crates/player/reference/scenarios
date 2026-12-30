@@ -1,0 +1,53 @@
+# name source blocks filter volume commands (one request every 20 ms of sound)
+normal wav 12 - 100 drain
+quality0 wav 32 - 100 drain
+stop wav 12 - 100 feed:4 take:2 stop
+replace wav 12 - 100 feed:3 take:2 replace drain
+opening fail 0 - 100 error drain
+decoding broken 6 - 100 feed:7 error drain
+stuck wav 6 - 100 stall feed:2 take:2 stall drain
+pause wav 6 - 100 feed:4 take:2 pause resume drain
+cleanup wav 6 - 100 feed:4 cleanup
+marker wav 12 - 100 end:80 drain
+direct opus 12 neutral 100 drain
+recode short 24 - 100 drain
+muted wav 8 - 0 drain
+gain wav 12 volume 50 drain
+unity wav 12 near 100 drain
+eq wav 16 eq 100 drain
+center wav 18 karaoke 100 drain
+tempo tone 6400 tempo 100 drain
+pitch tone 6400 pitch 100 drain
+rate tone 6400 rate 100 drain
+tremolo wav 14 tremolo 100 drain
+vibrato wav 20 vibrato 100 drain
+distortion wav 12 distortion 100 drain
+rotation wav 12 rotation 100 drain
+mix wav 12 mix 100 drain
+lowpass wav 12 lowpass 100 drain
+order wav 12 order 100 drain
+all tone 6400 all 100 drain
+change wav 16 rotation 100 feed:4 take:4 filter:lowpass feed:4 take:4 filter:rotation drain
+seek wav 32 lowpass 100 feed:4 take:4 seek:320 drain
+invalid wav 4 invalid 100 error drain
+depth wav 4 depth 100 error drain
+neutral opus 12 idle 100 drain
+low wav441 32 - 100 drain
+medium wav441 32 - 100 drain
+high wav441 32 - 100 drain
+one wav 16 one 100 drain
+negative wav 4 negative 100 error drain
+bad-speed wav 4 bad-speed 100 error drain
+bad-rate wav 4 bad-rate 100 error drain
+bad-pitch wav 4 bad-pitch 100 error drain
+bad-hz wav 4 bad-hz 100 error drain
+bad-depth wav 4 bad-depth 100 error drain
+bad-vibrato wav 4 bad-vibrato 100 error drain
+seek-rotation wav 32 rotation 100 feed:4 take:4 seek:320 drain
+seek-tremolo wav 32 tremolo 100 feed:4 take:4 seek:320 drain
+seek-vibrato wav 32 vibrato 100 feed:4 take:4 seek:320 drain
+seek-karaoke wav 32 karaoke 100 feed:4 take:4 seek:320 drain
+seek-eq wav 32 eq 100 feed:4 take:4 seek:320 drain
+reset wav 16 rotation 100 feed:4 take:4 filter:rotation drain
+seek-opus opus 32 - 100 feed:4 take:4 seek:320 drain
+seek-recode opus 32 - 50 feed:4 take:4 seek:320 drain

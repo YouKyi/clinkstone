@@ -1,0 +1,28 @@
+server:
+  port: 2333
+  address: 0.0.0.0
+lavalink:
+  server:
+    sources:
+      youtube: false
+      bandcamp: false
+      soundcloud: false
+      twitch: false
+      vimeo: false
+      http: true
+logging:
+  request:
+    enabled: false
+
+plugins:
+  lavalyrics:
+    sources: [youtube]
+  youtube:
+    enabled: true
+    clients: [IOS]
+  lavasrc:
+    sources:
+      youtube: true
+    lyrics-sources:
+      youtube: true
+      lrclib: true

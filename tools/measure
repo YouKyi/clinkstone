@@ -1,0 +1,797 @@
+#!/usr/bin/env python3
+"""Comparative measurements on Linux, cgroup v2 and rootful Docker. JSONL output."""
+
+import argparse
+import collections
+import contextlib
+import http.client
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+REF = "ghcr.io/lavalink-devs/lavalink:4.3.0@sha256:8fa81eeb4d7599536a4dfc2a4f1faab1b963280f63ae8c96805bc48672a85a8d"
+ROOT = Path(__file__).resolve().parents[1]
+SIDES = ("reference", "rust")
+AUDIO = ("opus", "volume", "mp3", "aac", "filters")
+THRESHOLDS = ("mp3", "aac", "filters")
+CASES = ["idle", "delays", "api"]
+for players in (1, 25, 100, 300):
+    CASES.extend(f"{mode}:{players}" for mode in AUDIO)
+    if players == 25:
+        CASES.append("mixed:25")
+
+
+def emit(**row):
+    print(json.dumps(row, separators=(",", ":"), ensure_ascii=False), flush=True)
+
+
+def run(*args, timeout=30):
+    return subprocess.run(
+        args, check=True, stdout=subprocess.PIPE, text=True, timeout=timeout
+    ).stdout.strip()
+
+
+def docker(*args, **kw):
+    return run("docker", *args, **kw)
+
+
+def check(name, allow_host):
+    uptime = run("uptime")
+    containers = docker("ps", "--format", "{{.Names}}").splitlines()
+    space = shutil.disk_usage(".").free
+    others = [c for c in containers if not c.startswith(name + "-")]
+    emit(uptime=uptime, containers=len(containers) if allow_host else containers, free=space)
+    if others and (not allow_host or any(c.startswith("lvrs-") for c in others)):
+        sys.exit("Another container is active, resume when idle.")
+    if space < 16 << 30:
+        sys.exit("Not enough free disk space.")
+
+
+def busy():
+    # Busy or stolen time, whole machine then the server's vCPU, in seconds.
+    with open("/proc/stat") as stat:
+        rows = [list(map(int, stat.readline().split()[1:9])) for _ in range(2)]
+    return [(sum(row) - row[3] - row[4]) / os.sysconf("SC_CLK_TCK") for row in rows]
+
+
+def quiet():
+    end = time.monotonic() + 180
+    while time.monotonic() < end:
+        start = time.monotonic()
+        before = busy()
+        time.sleep(2)
+        total, server = [(a - b) / (time.monotonic() - start) for a, b in zip(busy(), before)]
+        if total <= 1.5 and server <= 0.15:
+            return
+        emit(waiting=True, load=os.getloadavg(), cores=total, cpu0=server)
+    sys.exit("Host busy for three minutes, campaign suspended.")
+
+
+def tls(folder, java, name):
+    req = ["openssl", "req", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes"]
+    run(
+        *req,
+        "-x509",
+        "-days",
+        "1",
+        "-subj",
+        "/CN=Test",
+        "-keyout",
+        folder / "ca.key",
+        "-out",
+        folder / "ca.crt",
+    )
+    run(
+        *req,
+        "-new",
+        "-subj",
+        "/CN=voice.test",
+        "-keyout",
+        folder / "voice.key",
+        "-out",
+        folder / "request",
+    )
+    (folder / "extensions").write_text("subjectAltName=DNS:voice.test\nextendedKeyUsage=serverAuth\n")
+    run(
+        "openssl",
+        "x509",
+        "-req",
+        "-in",
+        folder / "request",
+        "-days",
+        "1",
+        "-CA",
+        folder / "ca.crt",
+        "-CAkey",
+        folder / "ca.key",
+        "-CAcreateserial",
+        "-extfile",
+        folder / "extensions",
+        "-out",
+        folder / "voice.crt",
+    )
+    (folder / "ca.key").unlink()
+    (folder / "ca.crt").chmod(0o644)
+    if java:
+        os.environ["STORE_PASS"] = secrets.token_hex(24)
+        docker(
+            "run",
+            "--rm",
+            "--name",
+            name + "-trust",
+            "--network",
+            "none",
+            "--user",
+            "0:0",
+            "--cap-drop",
+            "ALL",
+            "-e",
+            "STORE_PASS",
+            "-v",
+            f"{folder}:/certs",
+            "--entrypoint",
+            "keytool",
+            java,
+            "-importcert",
+            "-noprompt",
+            "-alias",
+            "test",
+            "-file",
+            "/certs/ca.crt",
+            "-keystore",
+            "/certs/trust.jks",
+            "-storetype",
+            "JKS",
+            "-storepass:env",
+            "STORE_PASS",
+        )
+        (folder / "trust.jks").chmod(0o644)
+
+
+def boot(image, name, side, folder, voice, small_buffer):
+    alias = "rust" if side == "rust" else "reference"
+    args = [
+        "--network-alias",
+        alias,
+        "--cpuset-cpus",
+        "0",
+        "--cpus",
+        "1",
+        "--memory",
+        "768m",
+        "--memory-swap",
+        "768m",
+        "--read-only",
+        "--security-opt",
+        "no-new-privileges",
+        "--cap-drop",
+        "ALL",
+        "--user",
+        "322:322",
+        "--tmpfs",
+        "/tmp:rw,exec,nosuid,size=64m",
+        "--tmpfs",
+        "/opt/Lavalink/logs:uid=322,gid=322,size=16m",
+        "--no-healthcheck",
+        "--log-driver",
+        "none",
+        "-e",
+        "LAVALINK_SERVER_PASSWORD",
+        "-e",
+        "SERVER_PORT=2333",
+        "-e",
+        "LOGGING_REQUEST_ENABLED=false",
+        "-e",
+        "LAVALINK_SERVER_SOURCES_HTTP=true",
+        "-e",
+        "LAVALINK_SERVER_SOURCES_YOUTUBE=false",
+    ]
+    if small_buffer:
+        # Only in this container's network namespace. The host kernel stays intact.
+        args += ["--sysctl", "net.ipv4.tcp_rmem=4096 131072 262144"]
+    if side == "rust":
+        args += [
+            "-v",
+            f"{folder}/ca.crt:/tmp/ca.crt:ro",
+            "-e",
+            "SSL_CERT_FILE=/tmp/ca.crt",
+            "-e",
+            f"LAVALINK_SERVER_ALLOWEDHOSTS=site.test,voice.test,{voice}",
+        ]
+    else:
+        args += [
+            "-v",
+            f"{folder}/trust.jks:/tmp/trust.jks:ro",
+            "-e",
+            "JAVA_TOOL_OPTIONS=-Xmx384m -Djavax.net.ssl.trustStore=/tmp/trust.jks",
+        ]
+    cid = docker("create", "--name", name + "-server", "--network", name, *args, image)
+    start = time.monotonic()
+    docker("start", cid)
+    pid, ip = docker(
+        "inspect", "-f", "{{.State.Pid}} {{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", cid
+    ).split()
+    while time.monotonic() - start < 65:
+        conn = http.client.HTTPConnection(ip, 2333, timeout=1)
+        try:
+            conn.request(
+                "GET", "/version", headers={"Authorization": os.environ["LAVALINK_SERVER_PASSWORD"]}
+            )
+            r = conn.getresponse()
+            if r.status == 200 and r.read(64).strip() == b"4.3.0":
+                break
+        except (OSError, http.client.HTTPException):
+            pass
+        finally:
+            conn.close()
+        time.sleep(0.005)
+    else:
+        raise RuntimeError(f"{side} unavailable")
+    elapsed = time.monotonic() - start
+    proc = Path("/proc") / pid
+    group = Path("/sys/fs/cgroup") / (proc / "cgroup").read_text().strip().split("::/")[1]
+    if cid not in group.name:
+        raise RuntimeError("Server cgroup not found")
+    emit(side=side, startup_ms=elapsed * 1000)
+    return proc, group
+
+
+def snapshot(proc, group):
+    stat = dict(line.split() for line in (group / "memory.stat").read_text().splitlines())
+    return dict(
+        threads=len(list((proc / "task").iterdir())),
+        fd=len(list((proc / "fd").iterdir())),
+        memory=int((group / "memory.current").read_text()),
+        peak=int((group / "memory.peak").read_text()),
+        parts={
+            k: int(stat[k])
+            for k in ("anon", "file", "kernel", "sock", "kernel_stack", "pagetables", "slab")
+        },
+    )
+
+
+def profile(proc):
+    ticks = collections.Counter()
+    for task in (proc / "task").iterdir():
+        try:
+            ticks[(task / "comm").read_text().strip()] += int((task / "schedstat").read_text().split()[0])
+        except (FileNotFoundError, ProcessLookupError):
+            pass
+    return ticks
+
+
+def cadence(proc):
+    for task in (proc / "task").iterdir():
+        try:
+            if (task / "comm").read_text().strip() == "voice-cadence":
+                return list(map(int, (task / "schedstat").read_text().split()))
+        except (FileNotFoundError, ProcessLookupError):
+            pass
+    return None
+
+
+def queued(proc):
+    # The receive queue of the HTTP site only, without keeping any address.
+    return sum(
+        int(line.split()[4].split(":")[1], 16)
+        for protocol in ("tcp", "tcp6")
+        for line in (proc / "net" / protocol).read_text().splitlines()[1:]
+        if line.split()[2].endswith(f":{18088:04X}")
+    )
+
+
+def cpu_us(group):
+    return int(dict(line.split() for line in (group / "cpu.stat").read_text().splitlines())["usage_usec"])
+
+
+def lower_priority(name, count):
+    # Like tools/bench perf, only see the server's PIDs. No privilege for renice.
+    image = docker("inspect", "-f", "{{.Config.Image}}", name + "-bench")
+    docker(
+        "run",
+        "--rm",
+        "--name",
+        name + "-nice",
+        "--pid",
+        "container:" + name + "-server",
+        "--network",
+        "none",
+        "--cap-drop",
+        "ALL",
+        "--user",
+        "322:322",
+        "--cpuset-cpus",
+        "1",
+        image,
+        "python3",
+        "-c",
+        """import os, pathlib, sys
+ids = [int(p.parent.name) for p in pathlib.Path('/proc/1/task').glob('*/comm')
+       if p.read_text().strip() == 'player-track']
+if len(ids) != int(sys.argv[1]):
+    raise SystemExit('Unexpected number of playback threads')
+for tid in ids:
+    os.setpriority(os.PRIO_PROCESS, tid, 5)
+""",
+        count,
+        timeout=10,
+    )
+
+
+def measure(name, side, proc, group, case, quick, profiling, inspect_tcp=False, shared=False, paired=False):
+    mode, _, count = case.partition(":")
+    seconds = 2 if quick else 15
+    warm = 1 if quick else 5
+    if mode == "api":
+        seconds = 1 if quick else 15
+    if paired:
+        seconds, warm = 6, 2
+    if mode == "soak":
+        seconds = 1800
+    if mode == "cycles":
+        mode, seconds = "soak", 8
+    limit = 240 if mode == "api" else seconds + 75
+    command = [
+        "docker",
+        "exec",
+        "-e",
+        f"CODEC={mode}",
+        "-e",
+        f"PLAYERS={count or 0}",
+        "-e",
+        f"LVRS_SIDE={side}",
+        "-e",
+        f"LVRS_CGROUP={group}",
+        "-e",
+        f"SECONDS_MEASURE={seconds}",
+        "-e",
+        f"WARM={warm}",
+        name + "-bench",
+        "timeout",
+        str(limit),
+        "/tests",
+        "--ignored",
+        "--nocapture",
+        "--exact",
+        "measure::run",
+    ]
+    if shared:
+        if not paired and case != "cycles":
+            quiet()
+        # The first player starts the pacing thread for the lifetime of the server.
+        stats = (cadence(proc) or [0, 0, 0]) if side == "rust" else None
+        before_host = busy()
+        server_us = cpu_us(group)
+    load = os.getloadavg()
+    start = time.monotonic()
+    with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as p:
+        if inspect_tcp and os.getenv("LVRS_NICE") == "5":
+            time.sleep(2)
+            lower_priority(name, count)
+            emit(case=case, nice=5, changed_at=time.monotonic() - start)
+        if mode == "soak" or profiling:
+            while p.poll() is None and time.monotonic() - start < limit:
+                if mode == "soak":
+                    emit(elapsed=time.monotonic() - start, **snapshot(proc, group))
+                try:
+                    before = profile(proc) if profiling else None
+                    if mode == "api":
+                        used = cpu_us(group)
+                        begin = time.monotonic()
+                    p.wait(timeout=2 if profiling or case == "cycles" else 30)
+                except subprocess.TimeoutExpired:
+                    if profiling:
+                        extra = {}
+                        if mode == "api":
+                            extra = dict(cpu_us=cpu_us(group) - used, seconds=time.monotonic() - begin)
+                        elif inspect_tcp:
+                            extra = dict(tcp_queued=queued(proc))
+                        emit(
+                            case=case,
+                            offset=time.monotonic() - start,
+                            thread_ns=profile(proc) - before,
+                            **extra,
+                            **snapshot(proc, group),
+                        )
+        try:
+            output, _ = p.communicate(timeout=max(5, limit + 5 - (time.monotonic() - start)))
+        except subprocess.TimeoutExpired:
+            p.kill()
+            raise
+    row = next(
+        (json.loads(s.split("MEASURE ", 1)[1]) for s in output.splitlines() if "MEASURE " in s), {}
+    )
+    row.update(load_before=load, load_after=os.getloadavg())
+    if shared:
+        elapsed = time.monotonic() - start
+        used = (cpu_us(group) - server_us) / 1e6
+        total, cpu0 = [(a - b - used) / elapsed for a, b in zip(busy(), before_host)]
+        row.update(other_cores=total, other_cpu0=cpu0)
+        if stats is not None and (end := cadence(proc)):
+            row["cadence"] = dict(zip(("run_ns", "wait_ns", "slices"), (a - b for a, b in zip(end, stats))))
+        if total > 2 or cpu0 > 0.06:
+            row["retry"] = True
+    if p.returncode:
+        # Never echo the body of a response or the server's output.
+        row["exit"] = p.returncode
+        row["oom"] = docker("inspect", "-f", "{{.State.OOMKilled}}", name + "-server") == "true"
+        if "deadline has elapsed" in output:
+            row["deadline"] = True
+    elif not row.get("result"):
+        raise RuntimeError("Result missing")
+    return row
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--side", choices=SIDES, action="append")
+    thresholds = [
+        f"{mode}:{n}" for mode in THRESHOLDS for n in (*range(5, 71, 5), "threshold") if n != 25
+    ]
+    parser.add_argument("--case", choices=CASES + thresholds + ["soak", "wav:1", "block:0", "block:25"], action="append")
+    parser.add_argument(
+        "--phase", choices=("quick", "full", "soak", "cycles", "profile", "all"), default="all"
+    )
+    parser.add_argument(
+        "--allow-host-containers", action="store_true",
+        help="tolerate containers outside lvrs- and measure the host noise",
+    )
+    parser.add_argument("--latency", action="store_true", help="delay the HTTP site packets by 100 ms")
+    parser.add_argument("--run", type=int, choices=(1, 2, 3), help="resume one run of --phase full")
+    parser.add_argument("--pairs", type=int, nargs=2, metavar=("FIRST", "LAST"),
+                        help="compare lvrs-before:local and lvrs-after:local on the given pairs")
+    parser.add_argument(
+        "--prepared", action="store_true", help="lvrs-measure-*:local images already built"
+    )
+    parser.add_argument(
+        "--small-buffer", action="store_true", help="profile with TCP receive capped at 256 KiB"
+    )
+    args = parser.parse_args()
+    search = {case.split(":")[0] for case in args.case or [] if case.endswith(":threshold")}
+    if search:
+        if args.phase != "full":
+            parser.error("the threshold search requires --phase full")
+        if any(case.split(":")[0] in search and not case.endswith(":threshold") for case in args.case):
+            parser.error("separate the manual steps from the threshold search of the same codec")
+        args.case = [case.replace(":threshold", ":25") for case in args.case]
+    sides = args.side or (["rust"] if args.phase == "profile" else list(SIDES))
+    cases = args.case or CASES
+    if args.pairs:
+        first, last = args.pairs
+        if not (1 <= first <= last <= first + 9) or not args.prepared or not args.case or search or (
+            args.side or args.run or args.phase != "all" or "soak" in cases
+        ):
+            parser.error("--pairs expects 1 to 10 consecutive pairs, --prepared and fixed --case")
+        sides = ["before", "after"]
+    elif args.phase == "cycles":
+        if args.case or (args.side and sides != ["rust"]):
+            parser.error("cycles requires Rust only and no --case")
+        sides = ["rust"]
+    elif cases == ["soak"] or args.phase == "soak":
+        args.phase = "soak"
+        sides = ["rust"]
+    elif "soak" in cases:
+        parser.error("run soak separately")
+    if args.small_buffer and args.phase != "profile":
+        parser.error("--small-buffer requires --phase profile")
+    if args.run and args.phase != "full":
+        parser.error("--run requires --phase full")
+    if os.getenv("LVRS_NICE") == "5" and (
+        args.phase != "profile" or sides != ["rust"] or any(":" not in case for case in cases)
+    ):
+        parser.error("LVRS_NICE=5 requires --phase profile and audio --case on Rust")
+    plans = []
+    if args.pairs:
+        for case in cases:
+            for i in range(first, last + 1):
+                plans.append(("pair", i, sides if i % 2 else sides[::-1], [case]))
+    elif args.phase in ("all", "quick"):
+        plans.append(("quick", 0, sides[-1:] + sides[:-1] if not args.side else sides, cases))
+    if not args.pairs and args.phase in ("all", "full"):
+        repeated = args.case or [
+            "idle",
+            "delays",
+            "api",
+            "opus:1",
+            "opus:25",
+            "volume:25",
+            "mp3:25",
+            "aac:25",
+            "filters:25",
+            "mixed:25",
+            "opus:100",
+            "opus:300",
+        ]
+        for i in range(3):
+            if args.run and args.run != i + 1:
+                continue
+            plans.append(("full", i + 1, sides[::-1] if i % 2 else sides, repeated))
+    if args.phase == "profile":
+        plans.append(
+            (
+                "profile",
+                1,
+                sides,
+                args.case or ["opus:25", "volume:25", "mp3:25", "filters:25", "opus:300", "filters:100"],
+            )
+        )
+    if args.phase == "soak" or (args.phase == "all" and not args.case and "rust" in sides):
+        plans.append(("soak", 1, ["rust"], ["soak"]))
+    if args.phase == "cycles":
+        plans.append(("cycles", 1, ["rust"], ["cycles"] * 7))
+    estimate = sum(
+        (1 if side in ("rust", "before", "after") else 24)
+        + (0 if phase in ("quick", "pair", "cycles") else 40)
+        + (100 if phase != "quick" and "api" in selection else 0)
+        + 70 * (len(THRESHOLDS) if phase == "full" and not args.case and number == 1 else len(search))
+        + sum(
+            (
+                30
+                if case == "cycles"
+                else 1835
+                if case == "soak"
+                else (4 if phase == "quick" else 8 if phase == "pair" else 20)
+                + (18 if case.endswith(":300") else 4 if case.endswith(":100") else 1)
+            )
+            for case in selection
+        )
+        for phase, number, order, selection in plans
+        for side in order
+    )
+    print(f"Estimate excluding build and retries: {estimate/60:.1f} min", file=sys.stderr)
+    os.chdir(ROOT)
+    os.sched_setaffinity(0, {1, 2, 3})
+    name = "lvrs-measure-" + secrets.token_hex(4)
+    shared = args.allow_host_containers
+    check(name, shared)
+    images = {side: f"lvrs-measure-{side}:local" for side in sides + ["tools"]}
+    if args.pairs:
+        images.update({side: f"lvrs-{side}:local" for side in sides})
+    failed = False
+    os.environ["LAVALINK_SERVER_PASSWORD"] = secrets.token_hex(32)
+    with contextlib.ExitStack() as stack:
+        if not args.prepared:
+            for side in images:
+                tag = name + "-" + side
+                if side == "reference":
+                    images[side] = REF
+                    continue
+                file = ROOT / ("crates/bench/measure.Dockerfile" if side == "tools" else "Dockerfile")
+                docker("buildx", "build", "--load", "-f", file, "-t", tag, ROOT, timeout=1500)
+                stack.callback(docker, "image", "rm", tag)
+                images[side] = tag
+            if (
+                "reference" in sides
+                and subprocess.run(
+                    ["docker", "image", "inspect", REF],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                ).returncode
+            ):
+                docker("pull", REF, timeout=180)
+                stack.callback(docker, "image", "rm", REF)
+        for side in sides:
+            image, size = docker(
+                "image", "inspect", "--format", "{{.Id}} {{.Size}}", images[side]
+            ).split()
+            if side == "reference" and image != docker("image", "inspect", "--format", "{{.Id}}", REF):
+                sys.exit("Official image differs from the expected digest")
+            emit(side=side, image=image, bytes=int(size))
+        folder = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=ROOT, prefix=name)))
+        tls(folder, images.get("reference"), name)
+        docker("network", "create", "--internal", name)
+        stack.callback(docker, "network", "rm", name)
+        for task, alias, cpus, extra in [
+            ("site", "site.test", "3", ["-e", "LVRS_MEASURE=1", images["tools"], "python3", "/bench.py"]),
+            (
+                "bench",
+                "voice.test",
+                "1,2",
+                [
+                    "-v",
+                    f"{folder}:/tls:ro",
+                    "-e",
+                    "LVRS_TLS=/tls",
+                    "-e",
+                    "LAVALINK_SERVER_PASSWORD",
+                    "--cgroupns",
+                    "host",
+                    "-v",
+                    "/sys/fs/cgroup:/sys/fs/cgroup:ro",
+                    images["tools"],
+                    "sleep",
+                    "7200",
+                ],
+            ),
+        ]:
+            cid = docker(
+                "run",
+                "-d",
+                "--name",
+                name + "-" + task,
+                "--network",
+                name,
+                "--network-alias",
+                alias,
+                "--cap-drop",
+                "ALL",
+                # Port rotation must not limit the client in new connections.
+                "--sysctl",
+                "net.ipv4.tcp_tw_reuse=1",
+                "--cpuset-cpus",
+                cpus,
+                "--memory",
+                "2g",
+                "--memory-swap",
+                "2g",
+                *extra,
+            )
+            stack.callback(docker, "rm", "-f", cid)
+        voice = docker(
+            "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", name + "-bench"
+        )
+        docker(
+            "exec",
+            name + "-site",
+            "timeout",
+            "60",
+            "sh",
+            "-c",
+            "until test -f /work/ready; do sleep .2; done",
+            timeout=65,
+        )
+        if args.latency:
+            # Only the fake site's network gets the queueing discipline. The server keeps its capabilities empty.
+            docker(
+                "run", "--rm", "--name", name + "-delay", "--network", "container:" + name + "-site",
+                "--cpuset-cpus", "3", "--memory", "128m", "--log-driver", "none",
+                "--cap-drop", "ALL", "--cap-add", "NET_ADMIN", images["tools"],
+                "tc", "qdisc", "add", "dev", "eth0", "root", "netem", "delay", "100ms",
+            )
+            sample = docker(
+                "exec", name + "-bench", "python3", "-c",
+                """import socket, time
+addr = socket.gethostbyname("site.test")
+for _ in range(3):
+    start = time.monotonic()
+    with socket.create_connection((addr, 18088), timeout=2):
+        print(1000 * (time.monotonic() - start))
+""",
+            )
+            emit(connect_ms=list(map(float, sample.splitlines())))
+        for phase, number, order, selection in plans:
+            for variant in order:
+                side = "rust" if args.pairs else variant
+                emit(phase=phase, run=number, side=variant, small_buffer=args.small_buffer)
+                check(name, shared)
+                server = name + "-server"
+
+                def start():
+                    proc, group = boot(images[variant], name, side, folder, voice, args.small_buffer)
+                    if phase not in ("quick", "pair", "cycles"):
+                        for _ in range(2):
+                            heat = measure(name, side, proc, group, "heat", False, False, shared=shared)
+                            emit(phase=phase, run=number, side=side, heat=heat)
+                            if heat.get("exit"):
+                                sys.exit("Warm-up failed")
+                            if heat["result"]["stable"] and not heat["retry"]:
+                                break
+                        else:
+                            sys.exit("CPU not stabilized")
+                    return proc, group
+
+                try:
+                    proc, group = start()
+                    if phase == "soak":
+                        baseline = measure(name, side, proc, group, "opus:25", True, False, shared=shared)
+                        if baseline.get("exit") or baseline["retry"]:
+                            sys.exit("Endurance warm-up impossible")
+                        time.sleep(15)
+                        emit(before=snapshot(proc, group))
+                    if phase == "cycles":
+                        docker("exec", name + "-site", "ffmpeg", "-v", "error", "-nostdin", "-y",
+                               "-i", "tone.wav", "-t", "1.5", "-c:a", "libopus", "-b:a", "96k", "long.ogg")
+                        emit(before=snapshot(proc, group))
+                    work = list(selection)
+                    while work:
+                        case = work.pop(0)
+                        check(name, shared)
+                        for attempt in range(1, 7):
+                            diagnostic = (
+                                phase == "profile"
+                                or (phase == "full" and number == 2 and side == "rust" and case == "api")
+                                or (
+                                    phase == "full"
+                                    and number == 1
+                                    and side == "rust"
+                                    and case
+                                    in (
+                                        "opus:1",
+                                        "opus:25",
+                                        "volume:25",
+                                        "mp3:25",
+                                        "aac:25",
+                                        "filters:25",
+                                        "opus:100",
+                                        "opus:300",
+                                    )
+                                )
+                            )
+                            row = measure(
+                                name,
+                                side,
+                                proc,
+                                group,
+                                case,
+                                phase == "quick",
+                                diagnostic,
+                                phase == "profile",
+                                shared or phase == "pair",
+                                phase == "pair",
+                            )
+                            if phase == "cycles":
+                                time.sleep(5)
+                                row.update(cycle=len(selection) - len(work), early=snapshot(proc, group))
+                                # The fake HTTP site keeps idle connections for 20 s.
+                                time.sleep(16)
+                                row["rest"] = snapshot(proc, group)
+                            trial = case not in selection
+                            emit(
+                                phase="threshold" if trial else phase,
+                                run=number,
+                                side=variant,
+                                case=case,
+                                attempt=attempt,
+                                **row,
+                            )
+                            if row.get("exit"):
+                                failed = True
+                                if phase in ("soak", "cycles"):
+                                    sys.exit("Endurance interrupted")
+                                if not work:
+                                    break
+                                docker("rm", "-f", server)
+                                proc, group = start()
+                                break
+                            if phase == "pair" or not row["retry"]:
+                                mode, _, count = case.partition(":")
+                                if mode in search or (
+                                    phase == "full" and number == 1 and not args.case and mode in THRESHOLDS
+                                ):
+                                    r = row["result"]
+                                    ok = not any(r[k] for k in ("deficit", "lost", "silent", "empty"))
+                                    # Bracketing in steps of 15, then refinement in steps of 5.
+                                    n = int(count)
+                                    if n == 25:
+                                        lo, hi = (25, 85) if ok else (0, 25)
+                                    elif ok:
+                                        lo = n
+                                    else:
+                                        hi = n
+                                    if hi - lo > 5 and lo < 70:
+                                        target = lo + 15 if hi == 85 else lo + 5 * ((hi - lo) // 10)
+                                        work.insert(0, f"{mode}:{target}")
+                                break
+                            if attempt >= row["tries"] or phase in ("soak", "cycles"):
+                                failed = True
+                                break
+                            time.sleep(1.5)
+                    if phase == "soak":
+                        time.sleep(15)
+                        emit(after=snapshot(proc, group))
+                finally:
+                    docker("rm", "-f", server)
+    if failed:
+        sys.exit("At least one case incomplete or disturbed, see the raw lines")
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    main()

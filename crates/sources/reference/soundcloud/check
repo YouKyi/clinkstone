@@ -1,0 +1,43 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../../../.."
+: "${BOT_REPO:?bench reserved for the maintainer, see docs/inventory/70-additions.md}"
+src=$PWD/crates/sources/reference/soundcloud
+work=$PWD/target/soundcloud
+mkdir -p "$work"
+prefix=lvrs-soundcloud-$$
+image=$prefix-ref
+hosts='soundcloud.com api-v2.soundcloud.com a-v2.sndcdn.com audio.sndcdn.com media-streaming.soundcloud.cloud x.media-streaming.soundcloud.cloud soundcloud.app.goo.gl on.soundcloud.com'
+aliases=
+for host in $hosts; do aliases="$aliases --add-host $host:127.0.0.1"; done
+cleanup() {
+    docker container rm -f "$prefix-site" "$prefix-bot" "$prefix-official" "$prefix-prepare" \
+        "$prefix-rust" "$prefix-tests" >/dev/null 2>&1 || true
+    wait || true
+    docker image rm "$image" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+fixture() {
+    docker run --init --cpus 1 --memory 768m --network none --rm -v "$src:/src:ro" -v "$work:/work" "$@"
+}
+LVRS_DOCKER="--name $prefix-tests" tools/cargo test --locked -p sources &
+tests=$!
+git -C "$BOT_REPO" show origin/main:deploy/lavalink/PlaybackSmoke.java >"$work/PlaybackSmoke.java"
+cat "$src/../Dockerfile" "$src/Dockerfile" | docker build -q -t "$image" -
+fixture --name "$prefix-prepare" $aliases "$image" sh /src/prepare $hosts
+fixture --name "$prefix-official" $aliases "$image" timeout 190 python3 /src/load.py official &
+official=$!
+fixture --name "$prefix-bot" $aliases "$image" timeout 190 python3 /src/load.py bot &
+bot=$!
+site=$(fixture --name "$prefix-site" -d "$image" python3 /src/site.py rust)
+wait "$tests"
+tools_env="--network container:$site -v $work:/work -v $work/hosts:/etc/hosts:ro -e SSL_CERT_FILE=/work/ca.pem"
+# Precompile outside the limits used for the measurements.
+LVRS_DOCKER="--name $prefix-tests $tools_env" tools/cargo test --locked --offline -p sources --features soundcloud-tests --lib --no-run
+test -f "$work/rust/ready"
+LVRS_CPUS=1 LVRS_DOCKER="--name $prefix-rust --memory 768m $tools_env" \
+    tools/cargo test --locked --offline -p sources --features soundcloud-tests --lib soundcloud::play::replay:: -- --ignored --nocapture --test-threads=1
+wait "$official"
+wait "$bot"
+docker exec "$site" timeout 30 python3 /src/compare.py

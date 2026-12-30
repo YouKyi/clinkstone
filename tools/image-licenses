@@ -1,0 +1,32 @@
+#!/bin/sh
+# The registry can be shared with other builds. Only keep the target's tree.
+set -eu
+export LC_ALL=C
+out=/out/opt/Lavalink/licenses
+mkdir -p "$out"
+rust="$(rustc --print sysroot)/share/doc/rust"
+gzip -n -c "$rust/COPYRIGHT-library.html" > "$out/rust.html.gz"
+cargo tree --locked --offline --target "$TARGET" -p clinkstone --edges normal,build \
+    --prefix none --format '{p} | {l} | {r}' > /tmp/linked
+sed 's/ (\*)$//' /tmp/linked | sort -u > "$out/crates.txt"
+cd "$CARGO_HOME"/registry/src/index.crates.io-*
+while read -r name version rest; do
+    case "$rest" in "(/"*) continue ;; esac
+    crate="$name-${version#v}"
+    test -d "$crate"
+    find "$crate" -type f \( -iname 'license*' -o -iname 'licence*' -o -iname 'notice*' -o -iname 'copying*' \) > /tmp/notices
+    # The MIT texts missing from the archives are provided in licenses and tools/licenses.
+    case "$name" in
+        openmls|openmls_basic_credential|openmls_memory_storage|openmls_traits|davey) ;;
+        wasmi|wasmi_collections|wasmi_core|wasmi_ir|wasmparser) ;;
+        *) test -s /tmp/notices || { echo "License missing for $crate" >&2; exit 1; } ;;
+    esac
+    sort /tmp/notices | while read -r file; do
+        printf '\n--- %s ---\n' "$file"
+        cat "$file"
+    done
+done < "$out/crates.txt" > /tmp/texts
+for file in 'opus/COPYING' 'libsamplerate/COPYING' 'LICENSE-BoringSSL' 'rusty_vorbis-.*/NOTICE'; do
+    grep -q "$file" /tmp/texts
+done
+gzip -n -c /tmp/texts > "$out/crates.txt.gz"

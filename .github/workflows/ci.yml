@@ -1,0 +1,141 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    # Security advisories are published without the code changing.
+    - cron: "23 5 * * 1"
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  # A pull request only runs the checks for its files. Elsewhere, everything runs.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      rust: ${{ steps.changes.outputs.rust }}
+      plugins: ${{ steps.changes.outputs.plugins }}
+      dependencies: ${{ steps.changes.outputs.dependencies }}
+      image: ${{ steps.changes.outputs.image }}
+      java: ${{ steps.changes.outputs.java }}
+      workflows: ${{ steps.changes.outputs.workflows }}
+      renovate: ${{ steps.changes.outputs.renovate }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: changes
+        # GitHub tests the merge: its first parent is the target branch.
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/files"
+          else
+            echo everything > "$RUNNER_TEMP/files"
+          fi
+          tools/changes < "$RUNNER_TEMP/files" | tee -a "$GITHUB_OUTPUT"
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: tools/scan secrets
+  rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LVRS_CPUS: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tools/cargo fmt --check
+      - run: tools/cargo clippy --locked --all-targets -- -D warnings
+      - run: tools/cargo test --locked
+      # The published image is built without HE-AAC.
+      - run: tools/cargo clippy --locked -p clinkstone --no-default-features -- -D warnings
+      - run: tools/cargo test --locked -p media --no-default-features
+  plugins:
+    needs: changes
+    if: needs.changes.outputs.plugins == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: tools/cargo fmt --all --check --manifest-path plugins/Cargo.toml
+      - run: tools/cargo test --locked --manifest-path plugins/Cargo.toml
+      - run: tools/cargo clippy --locked --release --manifest-path plugins/Cargo.toml --target wasm32-unknown-unknown -- -D warnings
+      - run: tools/cargo build --locked --release --manifest-path plugins/Cargo.toml --target wasm32-unknown-unknown
+  # Known vulnerabilities, licenses, sources and yanked versions of every dependency.
+  dependencies:
+    needs: changes
+    if: needs.changes.outputs.dependencies == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker buildx build --target audit --output type=cacheonly .
+      - run: docker buildx build --target audit-plugins --output type=cacheonly .
+  image:
+    needs: changes
+    if: needs.changes.outputs.image == 'true' || needs.changes.outputs.java == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t clinkstone:dev .
+      - run: tools/check-image
+      # A vulnerability published this morning must not block someone else's pull request.
+      - if: github.event_name != 'pull_request'
+        run: tools/scan image clinkstone:dev
+      - if: needs.changes.outputs.java == 'true'
+        run: docker build --target java -t clinkstone:java .
+      - if: needs.changes.outputs.java == 'true'
+        run: tools/check-image
+        env:
+          LVRS_IMAGE: clinkstone:java
+  workflows:
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true' || needs.changes.outputs.renovate == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - if: needs.changes.outputs.workflows == 'true'
+        run: tools/scan workflows
+        env:
+          GH_TOKEN: ${{ github.event_name != 'pull_request' && github.token || '' }}
+      - if: needs.changes.outputs.renovate == 'true'
+        run: tools/scan renovate
+  # The only check to make required: a skipped job counts as successful.
+  ok:
+    needs: [changes, secrets, rust, plugins, dependencies, image, workflows]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "$RESULTS" | jq -e 'all(.[]; .result == "success" or .result == "skipped") and .changes.result == "success"'
+        env:
+          RESULTS: ${{ toJSON(needs) }}

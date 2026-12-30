@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+for audit in audit audit-plugins; do
+    docker buildx build --resource memory=4g --resource cpu-quota=200000 --target "$audit" --no-cache-filter "$audit" --progress plain --output type=cacheonly .
+done

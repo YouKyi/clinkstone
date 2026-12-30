@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Public comparison with two players, without account or sound storage."""
+import json
+import os
+from pathlib import Path
+import subprocess as sp
+import sys
+import tempfile
+import time
+
+src=Path(__file__).resolve().parent
+os.chdir(src.parents[3])
+prefix=f"lvrs-youtube-daily-{os.getpid()}"
+if sys.argv[1:]==["--long"]:
+    os.environ["LVRS_DOCKER"]=f"--name {prefix} -e YT_REAL=1"
+    os.execl("tools/cargo","tools/cargo","test","--offline","--locked","-p","sources","--lib",
+             "youtube::real::public_book","--","--ignored","--nocapture")
+if len(sys.argv)>1:
+    sys.exit("Usage: real [--long]")
+
+start=time.monotonic()
+children=[]
+def remaining():
+    left=114-(time.monotonic()-start)
+    if left<=0:
+        raise TimeoutError
+    return left
+
+def spawn(args,**opts):
+    children.append(sp.Popen(args,**opts))
+    return children[-1]
+
+def wait(p):
+    if p.wait(timeout=remaining()):
+        raise RuntimeError(f"{p.args[0]} failed ({p.returncode})")
+
+def run(name,opts,cmd):
+    return spawn(["docker","run","--rm","--init","--cpus","1","--memory","768m","--name",prefix+name,
+                  "--cap-drop=ALL","--security-opt=no-new-privileges","--read-only","--tmpfs","/tmp:size=64m",
+                  *opts, prefix,*cmd],stdout=sp.DEVNULL,stderr=sp.DEVNULL if name=="-java" else None)
+
+def prepare(work):
+    with open(src/"Dockerfile","rb") as f:
+        image=spawn(["docker","build","-q","-t",prefix,"-"],stdin=f,stdout=sp.DEVNULL)
+    with open(work/"build","w") as log:
+        cargo=spawn(["tools/cargo","test","--offline","--locked","--release","-p","sources",
+                     "--features","youtube-tests","--lib","--no-run","--message-format=json"],
+                    env={**os.environ,"LVRS_DOCKER":"--name "+prefix+"-build"},stdout=log)
+        wait(cargo)
+    with open(work/"build") as log:
+        exe=next(m["executable"] for m in map(json.loads,log) if m.get("executable") and m["target"]["name"]=="sources")
+    wait(image)
+    # Neither the repository sources nor the build volume go to the online players.
+    wait(run("-compile",["--network","none","-v",f"{work}:/work","-v","lvrs-target:/target:ro",
+                             "-v",f"{src}/Real.java:/src/Real.java:ro"],
+             ["sh","-ec",'cp "$1" rust && javac -proc:none -d /work /src/Real.java',"_",exe]))
+    (work/"build").unlink()
+    (work/"logback.xml").write_text('<configuration><root level="OFF"/></configuration>')
+
+def display(row):
+    tag,status,n,us,denied=row
+    codec={140:"AAC",139:"AAC",141:"AAC",249:"Opus",250:"Opus",251:"Opus",18:"AAC"}.get(tag,"itag")
+    fmt=f"{codec}/{tag}" if tag else "-"
+    delay=f"{us/1000:.1f} ms" if us else "-"
+    code=str(status or "-")
+    if denied: code=f"{denied}×403"+(f"→{status}" if status!=403 else "")
+    return f"{fmt:<9} {code:>9} {n:>3} p. {delay:>10}"
+
+def compare(work):
+    (work/"out").mkdir()
+    java=run("-java",["-v",f"{work}:/work:ro","-v",f"{work}/out:/output"],
+             ["/jre/bin/java","-Dlava.native.dir=/ref","-Xmx320m","-XX:ActiveProcessorCount=1","Real"])
+    rust=run("-rust",["-v",f"{work}:/work","-e","YT_COMPARE=1"],
+             ["/work/rust","--exact","youtube::real::comparison","--ignored"])
+    def pair(i):
+        files=(work/"out"/f"java.{i}",work/f"rust.{i}")
+        while True:
+            remaining()
+            for proc,path in zip((java,rust),files):
+                if not path.exists() and proc.poll() is not None:
+                    raise RuntimeError(f"player interrupted before {path.name}")
+            if all(p.exists() for p in files):
+                return [p.read_text() for p in files]
+            time.sleep(.02)
+    pair(0)
+    print("Profile            Video       | plugin 7e11ffa8 (format, HTTP, packets, delay) | Rust",flush=True)
+    i=lost=0
+    for line in (work/"cases").read_text().splitlines():
+        clients,*books=line.split()
+        name="PRODUCTION" if "," in clients else clients
+        for book in books:
+            i+=1
+            (work/f"go.{i}").touch()
+            a,b=[tuple(map(int,s.split())) for s in pair(i)]
+            lost+=b[2]<a[2]
+            status="LOSS" if b[2]<a[2] else ("OK" if b[2] else "silent")
+            print(f"{name:<18} {book} | {display(a)} | {display(b)} | {status}",flush=True)
+    wait(rust)
+    wait(java)
+    print(f"{i} cases, {lost} loss(es), preparation included in {time.monotonic()-start:.1f} s")
+    return int(lost>0)
+
+Path("target/youtube").mkdir(parents=True,exist_ok=True)
+with tempfile.TemporaryDirectory(dir=Path("target/youtube").resolve(),prefix=prefix) as tmp:
+    try:
+        prepare(Path(tmp))
+        result=compare(Path(tmp))
+    except (TimeoutError,sp.TimeoutExpired):
+        print("Comparison timeout reached",file=sys.stderr)
+        result=2
+    except (RuntimeError,StopIteration) as error:
+        print("Incomplete comparison",error,file=sys.stderr)
+        result=2
+    finally:
+        if any(p.poll() is None for p in children):
+            for p in children:
+                if p.poll() is None:p.terminate()
+            sp.run(["docker","rm","-f",*[prefix+s for s in ("-build","-compile","-java","-rust")]],
+                   timeout=3,stdout=sp.DEVNULL,stderr=sp.DEVNULL)
+        sp.run(["docker","image","rm",prefix],timeout=3,stdout=sp.DEVNULL,stderr=sp.DEVNULL)
+    sys.exit(result)

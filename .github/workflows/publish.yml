@@ -1,0 +1,44 @@
+name: Publish
+# Nothing ships without a version tag, for example v1.0.0.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+permissions:
+  contents: read
+concurrency: publish
+jobs:
+  ci:
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/ci.yml
+  image:
+    needs: ci
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    # Waits for the maintainer's approval, required by the repository environment.
+    environment: release
+    permissions:
+      contents: read
+      packages: write # push the image
+      id-token: write # sign the attestation, with no stored key
+      attestations: write # publish the attestation
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker buildx create --use
+      # Built and checked before the registry token comes into play.
+      - run: tools/publish prepare "ghcr.io/${GITHUB_REPOSITORY,,}" "${GITHUB_REF_NAME#v}"
+      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          TOKEN: ${{ github.token }}
+      - id: push
+        run: |
+          digest=$(tools/publish push "ghcr.io/${GITHUB_REPOSITORY,,}" "${GITHUB_REF_NAME#v}")
+          printf 'image=%s\ndigest=%s\n' "ghcr.io/${GITHUB_REPOSITORY,,}" "$digest" >> "$GITHUB_OUTPUT"
+      # Public proof that this image comes from this commit and this workflow.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.push.outputs.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}

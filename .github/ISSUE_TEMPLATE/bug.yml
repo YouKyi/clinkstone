@@ -1,0 +1,39 @@
+name: Bug
+description: Something does not work
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or French. For a vulnerability, use **Security → Report a vulnerability**, never a public issue.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Version or commit, and how you installed it.
+      placeholder: 1.2.3, image ghcr.io, linux/amd64
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happens and how to reproduce it
+      description: Include the URL or search, the client and what you expected.
+    validations:
+      required: true
+  - type: dropdown
+    id: reference
+    attributes:
+      label: And with the real Lavalink 4.3.0?
+      options:
+        - Not tried
+        - It works there
+        - Same problem
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and configuration
+      description: Remove passwords, tokens and IP addresses.
+      render: text

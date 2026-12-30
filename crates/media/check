@@ -1,0 +1,25 @@
+#!/bin/sh
+# The signals directory stays in the worktree, outside the shared cargo volume.
+set -eu
+cd "$(dirname "$0")/../.."
+mkdir -p target/media/bench/java target/media/bench/rust
+docker build -t lvrs-media-fixtures - < crates/media/reference/Dockerfile
+fixtures() {
+    docker run --rm --init --name lvrs-media-reference --network none --memory 768m --cpus 1 \
+        -v "$PWD/crates/media/reference:/src:ro" -v "$PWD/target/media/bench:/work" \
+        -w /work lvrs-media-fixtures "$@"
+}
+fixtures sh -ec '
+    export CLASSPATH=".:/ref/BOOT-INF/lib/*"
+    javac -proc:none -d . /src/Reference.java
+    python3 /src/fixtures.py
+    timeout 120 java -Xmx384m Reference > reference.log 2>&1 || { tail -30 reference.log; exit 1; }
+    grep " bytes=" reference.log
+'
+export LVRS_CPUS=1
+LVRS_DOCKER='--name lvrs-media-tests' tools/cargo test --locked -p media
+LVRS_DOCKER='--name lvrs-media-rust' tools/cargo test --locked --release -p media \
+    --test reference -- --ignored --nocapture
+fixtures timeout 120 python3 /src/compare.py
+LVRS_DOCKER='--name lvrs-media-mutations --network none' tools/cargo test --offline --locked \
+    --release -p media --test mutations -- --ignored --test-threads=3 --nocapture

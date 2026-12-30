@@ -1,0 +1,21 @@
+server:
+  port: 2333
+  address: 0.0.0.0
+lavalink:
+  server:
+    sources:
+      youtube: false
+      soundcloud: true
+      bandcamp: false
+      twitch: false
+      vimeo: false
+      nico: false
+      http: true
+      local: false
+plugins:
+  youtube:
+    enabled: true
+    allowSearch: true
+    allowDirectVideoIds: true
+    allowDirectPlaylistIds: true
+    clients: [TVHTML5_SIMPLY, MWEB, WEB, ANDROID_VR, WEBEMBEDDED, IOS, ANDROID_MUSIC, ANDROID]

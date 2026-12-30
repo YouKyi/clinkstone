@@ -1,0 +1,235 @@
+# The JARs stay in the JVM. The tested server declares no native version.
+mode=${1:-all}
+case "$mode" in protocol|fixture|jars|costs|failures|image|fallback|all) :;; *) echo "Unknown host profile" >&2;exit 2;;esac
+refs=${LVRS_REFS:-$PWD/.refs}/plugins
+mkdir "$dir/plugins"
+docker buildx build --target bench --output "type=local,dest=$dir/plugins" plugin-bridge
+image=${LVRS_HOST_IMAGE:-$image}
+start_java(){
+    alias=$1
+    shift
+    start "$alias" -v "$dir/plugins:/opt/Lavalink/plugins:ro" -e LAVALINK_SERVER_SOURCES_TWITCH=false \
+        -e LAVALINK_SERVER_SOURCES_SOUNDCLOUD=false -e LAVALINK_SERVER_SOURCES_BANDCAMP=false \
+        -e LAVALINK_SERVER_SOURCES_VIMEO=false -e LAVALINK_SERVER_PLAYERUPDATEINTERVAL=1 "$@"
+}
+start_client(){
+    alias=rust
+    start rust -e LAVALINK_SERVER_PLUGINHOST_URL=http://java:2333 -e LAVALINK_SERVER_PLUGINHOST_PASSWORD \
+        -e LAVALINK_SERVER_PLAYERUPDATEINTERVAL=1 -e LAVALINK_SERVER_SOURCES_SOUNDCLOUD=false "$@"
+}
+if [ "$mode" = protocol ] || [ "$mode" = all ];then
+    start_java reference
+    scenarios --exact host::protocol
+    scenarios --exact host::commands host::limits host::blocked_listener host::unread
+    if [ "$mode" = protocol ];then exit 0;fi
+    docker rm -f "$name-reference" >/dev/null
+fi
+LAVALINK_SERVER_PLUGINHOST_PASSWORD=$(openssl rand -hex 18)
+export LAVALINK_SERVER_PLUGINHOST_PASSWORD
+if [ "$mode" = fixture ] || [ "$mode" = all ];then
+    # In a subshell: some shells keep an assignment placed before a function.
+    (export LAVALINK_SERVER_PASSWORD="$LAVALINK_SERVER_PLUGINHOST_PASSWORD";start_java java)
+    start_client -e LAVALINK_SERVER_PLUGINHOST_ALLPLAYERS=true -e LAVALINK_SERVER_TRACKSTUCKTHRESHOLDMS=600
+    scenarios --exact warmup host::unknown host::close host::routes
+    docker rm -f "$name-rust" "$name-java" >/dev/null
+fi
+wait_signal(){
+    signal="$dir/result/$1"
+    for _ in $(seq 1 800);do
+        if [ -f "$signal" ];then return;fi
+        if ! kill -0 "$runner" 2>/dev/null;then wait "$runner";exit 1;fi
+        sleep .1
+    done
+    echo "No $1 signal" >&2
+    exit 1
+}
+if [ "$mode" = image ] || [ "$mode" = fallback ];then
+    profile=plugins
+    site
+    profile=host
+    set -- --network "$network"
+    for host in $yt_hosts;do set -- "$@" --network-alias "$host";done
+    docker run --rm -d --init --name "$name-yt" "$@" --cpus .5 --memory 256m \
+        -v "$PWD/crates/sources/reference:/src:ro" -v "$PWD/crates/bench/plugins.py:/plugins.py:ro" \
+        -v "$dir/result:/result:ro" -v "$dir/media:/work" -w /work "$fixture" python3 -B /plugins.py serve >/dev/null
+    local_java(){
+        docker run --rm -d --name "$name-rust" --network "name=$network,alias=rust" --network "$secondary" \
+            --read-only --cap-drop ALL --security-opt no-new-privileges --cpus 1 --memory 768m \
+            --tmpfs /tmp:rw,nosuid,nodev,exec,size=128m,mode=1777 -e LAVALINK_SERVER_PASSWORD \
+            -v "$dir/ca.crt:/ca.crt:ro" -e SSL_CERT_FILE=/ca.crt -e LAVALINK_SERVER_ALLOWEDHOSTS="$allowed" \
+            -v "$dir/trust:/opt/jre/lib/security/cacerts:ro" -e LVRS_PARENT_ONLY=fixture \
+            -v "$dir/unknown:/opt/Lavalink/plugins:ro" "$@" "${LVRS_IMAGE:-clinkstone:dev-java}" >/dev/null
+    }
+    if [ "$mode" = fallback ];then
+        if [ -n "${LVRS_IMAGE-}" ];then
+            mkdir -p "$dir/repo/org/example/fixture/1" "$dir/unknown" "$dir/profiles"
+            cp "$dir/plugins/fixture.jar" "$dir/repo/org/example/fixture/1/fixture-1.jar"
+            # The first download can happen before the repository listens, under CPU quota.
+            docker run --rm --init --name "$name-lava" --network "$network" --network-alias maven.test \
+                --cpus .25 --memory 128m -v "$dir/repo:/repo:ro" -v "$dir/result:/result" -w /repo "$fixture" python3 -c '
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+with ThreadingHTTPServer(("", 8080), SimpleHTTPRequestHandler) as repo:
+    Path("/result/maven-ready").touch()
+    repo.serve_forever()' &
+            runner=$!
+            wait_signal maven-ready
+            allowed="maven.test,$allowed"
+            # The YouTube declaration must take the local JAR. The repository only provides fixture.
+            cp "$refs/youtube-plugin-1.18.2.jar" "$dir/unknown/"
+            # The options are shared. Only Rust reads this catalog of bench identities.
+            data=crates/sources/src/youtube/data
+            cp "$data/api.json" "$data/oauth.json" "$dir/profiles/"
+            jq '.IOS=.ANDROID_VR' "$data/clients.json" > "$dir/profiles/clients.json"
+            docker run --rm --name "$name-build" --network none --cpus 1 --memory 256m \
+                -v "$dir:/out" -w /out "$fixture" timeout 15 keytool -importcert -noprompt -alias test \
+                -file ca.crt -keystore trust -storetype JKS -storepass changeit
+            chmod 644 "$dir/trust"
+            # The bench binary allows the private addresses of the simulated sites.
+            local_java -v "$dir/clinkstone:/usr/local/bin/clinkstone:ro" -v "$dir/profiles:/profiles:ro" \
+                -e LAVALINK_SERVER_SOURCES_YOUTUBE=false -e LAVALINK_SERVER_PLUGINHOST_FALLBACK=true \
+                -e PLUGINS_YOUTUBE_DIRECTORY=/profiles -e PLUGINS_YOUTUBE_CLIENTS_0=IOS \
+                -e LAVALINK_DEFAULTPLUGINREPOSITORY=http://maven.test:8080 \
+                -e LAVALINK_PLUGINS_0_DEPENDENCY=dev.lavalink.youtube:youtube-plugin:1.18.2 \
+                -e LAVALINK_PLUGINS_1_DEPENDENCY=org.example:fixture:1
+            scenarios --exact host::image
+        else
+            cp "$refs/youtube-plugin-1.18.2.jar" "$dir/plugins/"
+            (export LAVALINK_SERVER_PASSWORD="$LAVALINK_SERVER_PLUGINHOST_PASSWORD";start_java java -e PLUGINS_YOUTUBE_CLIENTS_0=IOS)
+            start_client -e LAVALINK_SERVER_PLUGINHOST_FALLBACK=true -e PLUGINS_YOUTUBE_CLIENTS_0=ANDROID_VR \
+                -e LAVALINK_PLUGINS_0_DEPENDENCY=dev.lavalink.youtube:youtube-plugin:1.18.2
+        fi
+        scenarios --exact host::fallback
+        docker logs "$name-rust" > "$dir/log" 2>&1
+        if [ -n "${LVRS_IMAGE-}" ];then
+            digest=$(shasum -a 256 "$dir/plugins/fixture.jar" | cut -d' ' -f1)
+            grep -F "fixture-1.jar SHA-256 $digest" "$dir/log"
+        fi
+        grep 'Java fallback' "$dir/log"
+        grep -q 'Java fallback.*loading' "$dir/log"
+        grep -q 'Java fallback.*native playback failed at 0 ms (Opening' "$dir/log"
+        grep -Eq 'Java fallback.*native playback failed at [1-9][0-9]+ ms \((Stuck|Reading)' "$dir/log"
+        exit 0
+    fi
+    # An extra manifest forces the selection of the full JAR without touching the classes.
+    mkdir "$dir/unknown"
+    cp "$refs/youtube-plugin-1.18.2.jar" "$refs/LavaDSPX-Plugin-0.0.5.jar" "$dir/unknown/"
+    docker run --rm --name "$name-build" --network none --cpus 1 --memory 256m \
+        -v "$dir:/out" -w /out "$fixture" timeout 15 sh -ec '
+        keytool -importcert -noprompt -alias test -file ca.crt -keystore trust -storetype JKS -storepass changeit
+        chmod 644 trust
+        mkdir lavalink-plugins
+        for f in unknown/*.jar;do
+            printf "name=bench-%s\\npath=org.lvrs.absent\\nversion=1\\n" "${f##*/}" > lavalink-plugins/bench.properties
+            jar uf "$f" lavalink-plugins/bench.properties
+        done'
+    # The built-in production source rejects the private addresses of the fake site.
+    local_java -e LAVALINK_SERVER_SOURCES_YOUTUBE=false
+    scenarios --exact host::real_image
+    docker rm -f "$name-rust" >/dev/null
+    rm "$dir/unknown/"*.jar
+    cp "$dir/plugins/fixture.jar" "$dir/unknown/"
+    local_java
+    scenarios --exact host::image host::routes host::close
+    # Only the java process of this container can receive the signal.
+    scenarios --exact host::failures &
+    runner=$!
+    for step in kill mute;do
+        wait_signal "$step"
+        case "$step" in kill) action=KILL;; mute) action=STOP;; esac
+        docker run --rm --name "$name-build" --pid "container:$name-rust" --network none \
+            --user 322 --cap-drop ALL --memory 64m --cpus .25 "$builder" timeout 4 sh -ec '
+            for path in /proc/[0-9]*/comm;do
+                if [ "$(cat "$path")" = java ];then
+                    pid=${path%/comm}
+                    kill -"$1" "${pid##*/}"
+                    exit 0
+                fi
+            done
+            exit 1' sh "$action"
+        rm "$signal"
+        wait_signal "restart-$step"
+        rm "$signal"
+    done
+    wait "$runner"
+    exit 0
+fi
+if [ "$mode" = jars ] || [ "$mode" = all ];then
+    profile=plugins
+    host_jars=true
+    site
+    profile=host
+    mkdir "$dir/media/bench"
+    cp "$dir/media/tone.mp3" "$dir/media/sound.mp3"
+    set -- --network "$network"
+    for host in $yt_hosts;do set -- "$@" --network-alias "$host";done
+    docker run --rm -d --init --name "$name-yt" "$@" --cpus .5 --memory 256m \
+        -v "$PWD/crates/sources/reference:/src:ro" -v "$PWD/crates/bench/plugins.py:/plugins.py:ro" \
+        -v "$dir/media:/work" -w /work "$fixture" python3 -B /plugins.py serve >/dev/null
+    docker run --rm -d --init --name "$name-lava" --network "$network" --network-alias api.spotify.com \
+        --network-alias accounts.spotify.com --network-alias audio.test --cpus .5 --memory 256m \
+        -v "$PWD/crates/sources/reference:/src:ro" -v "$dir/media:/work" -w /work \
+        "$fixture" python3 -B /src/lavasrc/site.py bench >/dev/null
+    cp "$refs/youtube-plugin-1.18.2.jar" "$refs/lavasrc-plugin-4.8.3.jar" \
+        "$refs/sponsorblock-plugin-3.0.1.jar" "$refs/LavaDSPX-Plugin-0.0.5.jar" "$dir/plugins/"
+    mv "$dir/plugins/clinkstone-bridge.jar" "$dir/bridge.jar"
+    cp -R "$dir/plugins" "$dir/ordinary"
+    mv "$dir/bridge.jar" "$dir/plugins/clinkstone-bridge.jar"
+    config="$PWD/crates/bench/config/host.yml:/opt/Lavalink/application.yml:ro"
+    alias=reference
+    start reference -v "$dir/ordinary:/opt/Lavalink/plugins:ro" -v "$config"
+    (export LAVALINK_SERVER_PASSWORD="$LAVALINK_SERVER_PLUGINHOST_PASSWORD";start_java java -v "$config")
+    start_client -v "$dir/media/tone.wav:/fixture/tone.wav:ro" -e LAVALINK_SERVER_SOURCES_LOCAL=true -e LAVALINK_SERVER_LOCALROOT=/fixture
+    scenarios --exact host::jars
+    docker rm -f "$name-reference" "$name-java" "$name-rust" >/dev/null
+    rm "$dir/plugins/"*plugin*.jar "$dir/plugins/LavaDSPX-Plugin-0.0.5.jar"
+fi
+
+if [ "$mode" = costs ] || [ "$mode" = failures ] || [ "$mode" = all ];then
+    if [ "$mode" != costs ];then
+        if docker run --rm --name "$name-rust" --network "$network" --cpus 1 --memory 768m \
+            -v "$dir/clinkstone:/run/clinkstone:ro" -e LAVALINK_SERVER_PASSWORD \
+            -e LAVALINK_SERVER_PLUGINHOST_URL=http://java:2333 -e LAVALINK_SERVER_PLUGINHOST_PASSWORD \
+            -e LAVALINK_SERVER_PLUGINHOST_STARTUPTIMEOUTMS=500 "$builder" timeout 8 /run/clinkstone >"$dir/start" 2>&1;then exit 1;fi
+        grep -q 'Plugin host unavailable' "$dir/start"
+    fi
+    (export LAVALINK_SERVER_PASSWORD="$LAVALINK_SERVER_PLUGINHOST_PASSWORD";start_java java)
+    start_client
+    if [ "$mode" != failures ];then
+        sample(){
+            docker exec "$name-$1" sh -ec 'awk "/^usage_usec /{print \$2}" /sys/fs/cgroup/cpu.stat; awk "/^VmRSS:|^Threads:/{print \$2}" /proc/1/status'
+        }
+        scenarios --exact host::costs &
+        runner=$!
+        for n in 0 1 25;do
+            wait_signal "measure$n"
+            for side in java rust;do sample "$side" > "$dir/$side.start";done
+            begin=$(date +%s%N)
+            sleep 5
+            for side in java rust;do
+                set -- $(sample "$side")
+                awk -v elapsed="$(($(date +%s%N)-begin))" -v end="$1" -v rss="$2" -v threads="$3" \
+                    'NR==1 {printf "%.2f %% CPU, %d KiB RSS, %d threads\n",(end-$1)*100000/elapsed,rss,threads}' "$dir/$side.start" | sed "s/^/$side $n tracks /"
+            done
+            rm "$signal"
+        done
+        wait "$runner"
+    fi
+    if [ "$mode" != costs ];then
+        scenarios --exact host::failures &
+        runner=$!
+        wait_signal kill
+        docker rm -f "$name-java" >/dev/null
+        rm "$signal"
+        wait_signal restart-kill
+        (export LAVALINK_SERVER_PASSWORD="$LAVALINK_SERVER_PLUGINHOST_PASSWORD";start_java java)
+        rm "$signal"
+        wait_signal mute
+        docker pause "$name-java" >/dev/null
+        rm "$signal"
+        wait_signal restart-mute
+        docker unpause "$name-java" >/dev/null
+        rm "$signal"
+        wait "$runner"
+    fi
+fi

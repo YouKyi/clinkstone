@@ -1,0 +1,53 @@
+#!/bin/sh
+# The network is only used to build the images and get the crates.
+set -eu
+cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+mkdir -p target
+dir=$(mktemp -d "$PWD/target/lvrs-player-XXXXXXXX")
+name=$(basename "$dir" | tr '[:upper:]' '[:lower:]')
+cleanup() {
+    if [ -n "${build:-}" ]; then wait "$build" || :; fi
+    docker image rm "$name" >/dev/null 2>&1 || :
+    rm -rf "$dir"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+if [ "${1:-}" = cadence ]; then
+    LVRS_DOCKER="--name $name-build" tools/cargo test -p player --locked --release --no-run
+    result=0
+    for n in 1 2; do
+        echo "Pacing on $n CPU"
+        LVRS_CPUS=$n LVRS_DOCKER="--name $name-$n --cpuset-cpus 0-$((n-1)) --network none --memory 768m -e PLAYER_COUNT" \
+            tools/cargo test -p player --locked --release tests::cadence::clock -- --ignored --nocapture || result=1
+    done
+    exit "$result"
+fi
+
+reference() {
+    if ! docker run --init --rm --name "$name-java" --network none --cpus="$2" --memory=768m \
+        -v "$dir:/out" "$name" timeout 180 java -Xmx448m Reference "$1" >"$dir/java.log" 2>&1; then
+        cat "$dir/java.log" >&2
+        exit 1
+    fi
+}
+
+compare() {
+    LVRS_CPUS=$2 LVRS_DOCKER="--name $name-rust --network none --memory 768m -e PLAYER_REFERENCE" \
+        tools/cargo test --locked --release -p player "tests::reference::$1" -- --ignored --nocapture
+}
+
+export PLAYER_REFERENCE="$dir"
+LVRS_DOCKER="--name $name-build" tools/cargo test -p player --locked --release &
+build=$!
+docker build -q -t "$name" crates/player/reference >/dev/null
+reference scenarios 3
+wait "$build" || { build=; exit 1; }
+build=
+compare differential 3
+
+# The CPU counters cover the whole container. No other
+# bench step runs during these two successive measurements.
+reference cpu 1
+grep '^Java ' "$dir/java.log"
+compare cpu 1

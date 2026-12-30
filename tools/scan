@@ -1,0 +1,44 @@
+#!/bin/sh
+# CI security checks, also to be run on a workstation: tools/scan secrets|workflows|renovate|image NAME
+# The tools are pinned by digest and never have access to Docker.
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+gitleaks=ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+trivy=aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+actionlint=rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+plumber=getplumber/plumber:0.7.38@sha256:5c29c0c3ad5c6ac3732e48f7b989d8328278ffbb415107e394cf02daf83925ab
+zizmor=ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+renovate=ghcr.io/renovatebot/renovate:45.57.2@sha256:87409e7131f834be229fcb442141858616b2360a79977538984d1e7aba48068e
+# The current user reads their own files without privilege, and Git accepts the repository.
+run() {
+    docker run --rm --name "lvrs-scan-$$" --user "$(id -u):$(id -g)" --cap-drop ALL \
+        --security-opt no-new-privileges --memory 2g --cpus 2 -e HOME=/tmp \
+        -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo "$@"
+}
+case "${1-}" in
+    secrets)
+        # The whole history: a secret erased in a later commit stays readable.
+        run --network none -v "$PWD:/repo:ro" "$gitleaks" git --no-banner --redact --verbose --log-opts=HEAD /repo ;;
+    workflows)
+        # The repository has no secret, and a pull request only runs on a disposable GitHub machine.
+        if grep -rniE '(^|[^[:alnum:]_.])secrets *(\.|\[|\)|: *inherit)|pull_request_target|workflow_run|self-hosted' .github/workflows; then
+            echo "Forbidden secret, trigger or machine in a workflow." >&2
+            exit 1
+        fi
+        run --network none -v "$PWD:/repo:ro" -w /repo "$actionlint" -color=false
+        run --network none -v "$PWD/.github:/repo/.github:ro" "$zizmor" --offline --no-progress --min-severity medium /repo
+        # With a read token, plumber also checks the actions and tags on GitHub.
+        # The GitHub Actions one cannot read branch protection.
+        if [ -n "${GH_TOKEN-}" ]; then set -- -e GH_TOKEN; else set -- --network none -e PLUMBER_DISABLE_GITHUB_API=1; fi
+        run "$@" -v "$PWD:/repo:ro" -w /repo "$plumber" analyze --provider github --skip-controls branchMustBeProtected ;;
+    renovate)
+        run --network none -v "$PWD/renovate.json:/tmp/renovate.json:ro" "$renovate" \
+            renovate-config-validator --strict --no-global /tmp/renovate.json ;;
+    image)
+        dir=$(mktemp -d)
+        trap 'rm -rf "$dir"' EXIT
+        docker save "${2:?image expected}" >"$dir/image.tar"
+        run -v "$dir:/scan:ro" "$trivy" image --quiet --no-progress --cache-dir /tmp/trivy \
+            --scanners vuln,secret --exit-code 1 --input /scan/image.tar ;;
+    *) echo "tools/scan secrets|workflows|renovate|image NAME" >&2; exit 2 ;;
+esac

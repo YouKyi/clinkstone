@@ -1,0 +1,22 @@
+[package]
+name = "media"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["he-aac"]
+# Patents active in the United States until the end of 2027: the published image does without it.
+he-aac = ["ruaac/he-aac"]
+
+[dependencies]
+track = { path = "../track" }
+nanomp3 = { version = "0.2.0", default-features = false }
+ruaac = "0.2.0"
+# Without SIMD: only two small unsafe blocks with fixed sizes remain in the decoder.
+rusty_vorbis = { version = "0.6.0", default-features = false }

@@ -1,0 +1,48 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../../../.."
+prefix=lvrs-youtube-$$
+image="$prefix-reference"
+dir=crates/sources/reference/youtube
+mkdir -p target/youtube
+case ${1:-7e11ffa8} in
+    7e11ffa8) version=7e11ffa8e378047f92cf6f61306be769d3bddb80 ;;
+    cf4e0c0) version=cf4e0c0d55f63549405160682380c68430d499d8 ;;
+    *) version=$1 ;;
+esac
+if [ "$#" -eq 0 ]; then
+    digest=47529702b4ea77fefc272ccfb2dfc698d42d0339fd0766505cd781adc0d3098a
+else
+    digest=${2:-}
+fi
+if [ "$#" -gt 2 ] || ! printf '%s' "$version$digest" | grep -Eq '^[0-9a-f]{104}$' \
+    || [ "${#version}" -ne 40 ] || [ "${#digest}" -ne 64 ]; then
+    echo "Usage: $0 [full-commit jar-sha256]" >&2
+    exit 2
+fi
+echo "youtube-plugin $version SHA-256 $digest"
+jar=$PWD/target/youtube/$version.jar
+cleanup(){
+    if [ -n "$jar" ]; then rm -f "$jar.$$"; fi
+    docker image rm "$image" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+trap 'exit 1' INT TERM
+if [ "$#" -gt 0 ]; then
+    if [ -f "$jar" ]; then
+        echo "$digest  $jar" | shasum -a 256 -c -
+    else
+        repo=https://maven.lavalink.dev/snapshots/dev/lavalink/youtube/youtube-plugin
+        curl --fail --silent --show-error --proto '=https' --max-filesize 16777216 --max-time 45 \
+            "$repo/$version/youtube-plugin-$version.jar" -o "$jar.$$"
+        echo "$digest  $jar.$$" | shasum -a 256 -c -
+        mv "$jar.$$" "$jar"
+    fi
+else
+    jar=
+fi
+LVRS_DOCKER="--name $prefix-build" tools/cargo test --release --locked -p sources --features youtube-tests --lib --no-run &
+build=$!
+docker build -q -t "$image" - < "$dir/Dockerfile"
+wait "$build"
+sh "$dir/replay" "$prefix" "$image" "$version" "$digest" "$jar"

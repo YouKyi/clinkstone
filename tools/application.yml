@@ -1,0 +1,6 @@
+# Provide the password in LAVALINK_SERVER_PASSWORD.
+server.port: 2333
+# Without this filter, SoundCloud can return 30-second previews.
+lavalink.server.soundcloudFilterOutPreviewTracks: true
+# For a bot on the same machine, outside Docker, uncomment the next line.
+# server.address: 127.0.0.1

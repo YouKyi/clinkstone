@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+mkdir -p java rust
+rm -f test.p12
+for dir in java rust; do
+    rm -f "$dir/ready" "$dir/loads.json" "$dir/played.tsv" "$dir/"*.pcm
+done
+cp /etc/hosts hosts
+for host in "$@"; do
+    echo "127.0.0.1 $host" >>hosts
+    san="${san:+$san,}DNS:$host"
+done
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -x509 -days 1 -subj /CN=Sites -keyout ca.key -out ca.pem
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=audio.test -keyout site.key -out site.csr
+printf 'subjectAltName=%s\nbasicConstraints=CA:FALSE\n' "$san" >extensions
+openssl x509 -req -in site.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 1 -extfile extensions -out site.crt
+keytool -importcert -storepass changeit -keystore ./test.p12 -noprompt -alias sites -file ca.pem
+javac --release 17 -proc:none -d . /src/Reference.java
+# Variable sweep, neither a video excerpt nor a commercial recording.
+ffmpeg -v error -y -f lavfi -i 'aevalsrc=0.22*sin(2*PI*(270*t+93*t*t)):s=48000:d=3' -ac 2 signal.wav
+ffmpeg -v error -y -i signal.wav -map_metadata -1 -id3v2_version 0 -write_xing 0 -b:a 128k sound.mp3
+ffmpeg -v error -y -i signal.wav -c:a aac -b:a 128k -movflags +faststart sound.mp4
+# A tiny video track forces several entries in the MP4 chunk table.
+ffmpeg -v error -y -stream_loop 17 -i signal.wav -f lavfi -i color=black:s=16x16:r=1:d=54 \
+    -map 0:a -map 1:v -c:a aac -b:a 160k -c:v mpeg4 -movflags +faststart long.mp4
+ffmpeg -v error -y -i signal.wav -c:a aac -b:a 128k -f mpegts sound.ts
+python3 /src/cases.py

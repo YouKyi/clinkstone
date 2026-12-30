@@ -1,0 +1,42 @@
+server:
+  port: "${PORTX:2345}"
+  address: 127.0.0.1
+  http2:
+    enabled: true
+lavalink:
+  pluginsDir: ./custom
+  defaultPluginRepository: file:///releases
+  defaultPluginSnapshotRepository: file:///snapshots
+  server:
+    password: overridden
+    sources: {youtube: false, soundcloud: false, bandcamp: false, twitch: false, vimeo: false, nico: true, http: false, local: true}
+    filters: {karaoke: false, lowPass: false}
+    gc_warnings: false
+    nonAllocatingFrameBuffer: true
+    frameBufferDurationMs: 1200
+    opus-encoding-quality: 4
+    trackStuckThresholdMs: 500
+    resamplingQuality: MEDIUM
+    useSeekGhosting: false
+    player-update-interval: 8
+    bufferDurationMs: 400
+    youtubePlaylistLoadLimit: 2
+    youtubeSearchEnabled: false
+    soundcloudSearchEnabled: false
+    soundcloudFilterOutPreviewTracks: true
+    ratelimit: {ipBlocks: [192.0.2.0/24], excludedIps: [192.0.2.1], strategy: LoadBalance, retryLimit: 3, searchTriggersFail: false}
+    timeouts: {connectTimeoutMs: 50, connectionRequestTimeoutMs: 60, socketTimeoutMs: 70}
+    youtubeConfig: {email: fake, password: fixture}
+    httpConfig: {proxyHost: example.invalid, proxyPort: 3129, proxyUser: test, proxyPassword: fixture}
+    koe: {cipherPreferencePolicy: serverOrder, ciphers: [a, b], daveLogging: false, gatewayConnectTimeoutMs: 2500, verifyWSSHostname: false}
+metrics:
+  prometheus: {enabled: true, endpoint: /test}
+sentry:
+  dsn: disabled
+  environment: staging
+  tags: {project: test}
+spring.cloud.config.enabled: true
+logging:
+  request: {enabled: false, includeClientInfo: true, includeHeaders: true, includeQueryString: false, includePayload: false, maxPayloadLength: 9000, beforeRequest: true}
+  file.path: ./custom
+  logback.rollingpolicy: {max-file-size: 15MB, max-history: 7}

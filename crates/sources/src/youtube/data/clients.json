@@ -1,0 +1,44 @@
+{
+  "ANDROID": {
+    "agent": "com.google.android.youtube/21.02.35 (Linux; U; Android 11) gzip",
+    "client": {"clientName":"ANDROID","clientVersion":"21.02.35","androidSdkVersion":30},
+    "user": {"lockedSafetyMode":false}
+  },
+  "ANDROID_MUSIC": {
+    "agent": "com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 11) gzip",
+    "client": {"clientName":"ANDROID_MUSIC","clientVersion":"7.27.52"},
+    "params":"CgIIAdgDAQ%3D%3D"
+  },
+  "ANDROID_VR": {
+    "agent":"com.google.android.apps.youtube.vr.pico/1.64.34 (Linux; U; Android 10; en_US; A8110 Build/5.13.7) gzip",
+    "client":{"clientName":"ANDROID_VR","clientVersion":"1.64.34","androidSdkVersion":29,"deviceMake":"Pico","deviceModel":"A8110","osName":"Android","osVersion":"10"}
+  },
+  "IOS": {
+    "agent":"com.google.ios.youtube/21.32.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X;)",
+    "client":{"clientName":"IOS","clientVersion":"21.32.4"},
+    "user":{"lockedSafetyMode":false},
+    "params":"2AMB"
+  },
+  "MUSIC": {"client":{"clientName":"WEB_REMIX","clientVersion":"1.20240724.00.00"}},
+  "MWEB": {"client":{"clientName":"MWEB","clientVersion":"2.20240726.11.00"},"params":"2AMB"},
+  "TV": {
+    "agent":"Mozilla/5.0 (PlayStation; PlayStation 4/12.00) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.0 Safari/605.1.15",
+    "client":{"clientName":"TVHTML5","clientVersion":"7.20250319.10.00"},
+    "params":"2AMB"
+  },
+  "TVHTML5_SIMPLY": {
+    "client":{"clientName":"TVHTML5_SIMPLY","clientVersion":"1.0"},
+    "root":{"attestationRequest":{"omitBotguardData":true}},
+    "params":"2AMB"
+  },
+  "WEB": {
+    "client":{"clientName":"WEB","clientVersion":"2.20250403.01.00"},
+    "user":{"lockedSafetyMode":false},
+    "params":"2AMB"
+  },
+  "WEBEMBEDDED": {
+    "client":{"clientName":"WEB_EMBEDDED_PLAYER","clientVersion":"1.20250401.01.00"},
+    "user":{"lockedSafetyMode":false},
+    "params":"2AMB"
+  }
+}

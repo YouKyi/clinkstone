@@ -1,0 +1,30 @@
+[package]
+name = "bench"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Distinguish this binary from the bench without YouTube in the shared Cargo volume.
+youtube = []
+
+[lints]
+workspace = true
+
+[dependencies]
+tokio = { version = "1", features = ["macros", "rt", "net", "time", "io-util"] }
+hyper = { version = "1", features = ["http1", "http2", "client"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+base64 = "0.23"
+
+[dev-dependencies]
+anyhow = "1"
+fake-discord = { path = "../fake-discord" }
+opus = "0.4"
+track = { path = "../track" }

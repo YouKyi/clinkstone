@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+mkdir -p bot official rust
+cp /etc/hosts hosts
+for host in "$@"; do
+    echo "127.0.0.1 $host" >>hosts
+    san="${san:+$san,}DNS:$host"
+done
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -x509 -days 1 -subj /CN=Fixture -keyout ca.key -out ca.pem
+openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=soundcloud.com -keyout site.key -out site.csr
+printf 'subjectAltName=%s\nbasicConstraints=CA:FALSE\n' "$san" >extensions
+openssl x509 -req -in site.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 1 -extfile extensions -out site.crt
+rm -f test.p12 rust/ready
+keytool -importcert -storepass changeit -keystore ./test.p12 -noprompt -alias "sc-$$" -file ca.pem
+javac --release 17 -proc:none -d . /src/Reference.java
+javac --release 17 -proc:none -cp '/bot/BOOT-INF/lib/*' -d . PlaybackSmoke.java
+# Synthetic sweep, each second has a different frequency.
+ffmpeg -v error -y -f lavfi -i 'aevalsrc=0.25*sin(2*PI*(250*t+82*t*t)):s=48000:d=3' -ac 2 signal.wav
+ffmpeg -v error -y -i signal.wav -map_metadata -1 -id3v2_version 0 -write_xing 0 -b:a 128k all.mp3
+ffmpeg -v error -y -i signal.wav -b:a 96k -c:a libopus -page_duration 1000000 all.ogg
+ffmpeg -v error -y -i signal.wav -c:a aac -b:a 128k -movflags empty_moov+default_base_moof -frag_duration 1000000 all.mp4
+ffmpeg -v error -y -f lavfi -i 'sine=frequency=440:duration=1:sample_rate=48000' -ac 1 smoke.wav
+ffmpeg -v error -y -i all.mp4 -f s16le original.pcm
+python3 /src/fixtures.py

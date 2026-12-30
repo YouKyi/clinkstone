@@ -1,0 +1,6 @@
+/target/
+/plugins/target/
+/.refs/
+*.log
+.env*
+.DS_Store

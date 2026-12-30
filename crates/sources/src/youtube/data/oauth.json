@@ -1,0 +1,6 @@
+{
+  "device":"https://www.youtube.com/o/oauth2/device/code",
+  "token":"https://www.youtube.com/o/oauth2/token",
+  "tv":{"clientId":"","clientSecret":"","scope":"http://gdata.youtube.com https://www.googleapis.com/auth/youtube","deviceModel":"ytlr::"},
+  "vr":{"clientId":"","clientSecret":"","scope":"https://www.googleapis.com/auth/youtube","deviceModel":"PICO4"}
+}
