@@ -1,0 +1,25 @@
+.github/workflows/publish.yml
+  s_52eb5ca02d55d1::t_ae04da57543d29 22,29,46-55
+.gitignore
+  s_52eb5ca02d55d1::t_e0824d79a5d441 9
+docs/operations.md
+  s_52eb5ca02d55d1::t_e352add7aad070 18,30-34
+tools/publish
+  s_52eb5ca02d55d1::t_7de5943b38c405 3-4,22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d40f8e1109c5c8736650305ce4f11a75d9717cc5",
+  "prompts": {},
+  "sessions": {
+    "s_52eb5ca02d55d1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7794cbcb-58b5-44c2-8c68-8634fc6ff6c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "AGASSEAU Alexandre <alexandre.agasseau@youkyi.fr>"
+    }
+  }
+}
