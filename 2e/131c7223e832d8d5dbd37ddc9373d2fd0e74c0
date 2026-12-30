@@ -1,0 +1,777 @@
+.github/ISSUE_TEMPLATE/bug.yml
+  s_52eb5ca02d55d1::t_f0846e5b86cf72 1-39
+.github/ISSUE_TEMPLATE/config.yml
+  s_52eb5ca02d55d1::t_05145b9eef9a64 1
+.github/ISSUE_TEMPLATE/idea.yml
+  s_52eb5ca02d55d1::t_e8680d1e8b843f 1-16
+.github/pull_request_template.md
+  s_52eb5ca02d55d1::t_80b2ad326d2493 1-8
+.github/workflows/ci.yml
+  s_52eb5ca02d55d1::t_09a427c059b2cb 1-141
+.github/workflows/publish.yml
+  s_52eb5ca02d55d1::t_0f55d5a2b03701 1-44
+.gitignore
+  s_52eb5ca02d55d1::t_e330f1b2476b64 1-6
+.gitleaks.toml
+  s_52eb5ca02d55d1::t_e02d62ada51765 1-6
+CONTRIBUTING.md
+  s_52eb5ca02d55d1::t_d590362f80fe03 1-60
+Cargo.lock
+  s_52eb5ca02d55d1::t_234912cfa4658d 1-3275
+Cargo.toml
+  s_52eb5ca02d55d1::t_774d59b548870a 1-23
+Dockerfile
+  s_52eb5ca02d55d1::t_9edd34b470143f 1-133
+LICENSE
+  s_52eb5ca02d55d1::t_a72b0862fc839d 1-201
+NOTICE
+  s_52eb5ca02d55d1::t_31b5d38bc22872 1-34
+README.md
+  s_52eb5ca02d55d1::t_f0e66f27d0c035 1-78
+SECURITY.md
+  s_52eb5ca02d55d1::t_e64b6fd4f2ff7d 1-7
+clippy.toml
+  s_52eb5ca02d55d1::t_5a520e2f383403 1
+crates/bench/Cargo.toml
+  s_52eb5ca02d55d1::t_2980100d300ebf 1-30
+crates/bench/Dsp.java
+  s_52eb5ca02d55d1::t_d3f28d903f33a4 1-59
+crates/bench/README.md
+  s_52eb5ca02d55d1::t_d491c865799d1b 1-112
+crates/bench/assembly
+  s_52eb5ca02d55d1::t_ceb159c403be57 1-673
+crates/bench/config/api.yml
+  s_52eb5ca02d55d1::t_bb8284ae5ec83f 1-16
+crates/bench/config/binding.env
+  s_52eb5ca02d55d1::t_8bd56dbe314d77 1-11
+crates/bench/config/binding.yml
+  s_52eb5ca02d55d1::t_4827efda1759f7 1-42
+crates/bench/config/filters.yml
+  s_52eb5ca02d55d1::t_c9c0764deb3dd4 1-19
+crates/bench/config/host.yml
+  s_52eb5ca02d55d1::t_d1ed67e5041199 1-24
+crates/bench/config/logs.yml
+  s_52eb5ca02d55d1::t_734696a2c9ad61 1-13
+crates/bench/config/plugins.yml
+  s_52eb5ca02d55d1::t_b6e210999f75d5 1-28
+crates/bench/config/tracks.yml
+  s_52eb5ca02d55d1::t_1534074e83fa00 1-11
+crates/bench/config/youtube.yml
+  s_52eb5ca02d55d1::t_332c32f5013687 1-21
+crates/bench/examples.cjs
+  s_52eb5ca02d55d1::t_268ff2e51db6db 1-137
+crates/bench/host
+  s_52eb5ca02d55d1::t_10931edcb72f1c 1-235
+crates/bench/lavasrc.py
+  s_52eb5ca02d55d1::t_3ce71c36cfcd3b 1-278
+crates/bench/measure.Dockerfile
+  s_52eb5ca02d55d1::t_8272ea1113becb 1-21
+crates/bench/plugins.py
+  s_52eb5ca02d55d1::t_18ee4099fdad79 1-455
+crates/bench/report.py
+  s_52eb5ca02d55d1::t_601d8c3826ade9 1-303
+crates/bench/shoukaku.cjs
+  s_52eb5ca02d55d1::t_d04e409898d650 1-135
+crates/bench/site.py
+  s_52eb5ca02d55d1::t_0e20a6a0d78071 1-228
+crates/bench/src/compare.rs
+  s_52eb5ca02d55d1::t_336b08c620f442 1-279
+crates/bench/src/h2.rs
+  s_52eb5ca02d55d1::t_7ac2f6f1523bad 1-138
+crates/bench/src/logs.rs
+  s_52eb5ca02d55d1::t_6708cd857c0468 1-107
+crates/bench/src/main.rs
+  s_52eb5ca02d55d1::t_a44fca5473d8ee 1-311
+crates/bench/src/measure.rs
+  s_52eb5ca02d55d1::t_2633f609a739ff 1-51
+crates/bench/src/metrics.rs
+  s_52eb5ca02d55d1::t_8a529000e4e01e 1-105
+crates/bench/src/scenario.rs
+  s_52eb5ca02d55d1::t_7343f59ecd1c63 1-374
+crates/bench/src/tracks.rs
+  s_52eb5ca02d55d1::t_54b597c0bfdc91 1-176
+crates/bench/tests/assembly.rs
+  s_52eb5ca02d55d1::t_d9776d9ff3ddc3 1-2008
+crates/bench/tests/assembly/host.rs
+  s_52eb5ca02d55d1::t_ab715fddb9f341 1-985
+crates/bench/tests/assembly/hostile.rs
+  s_52eb5ca02d55d1::t_7d6e259ba8b13f 1-434
+crates/bench/tests/assembly/measure.rs
+  s_52eb5ca02d55d1::t_54870c714dab12 1-540
+crates/bench/tests/assembly/operations.rs
+  s_52eb5ca02d55d1::t_e673cad1679808 1-205
+crates/bench/tests/assembly/outages.rs
+  s_52eb5ca02d55d1::t_170ddc3069efab 1-319
+crates/bench/tests/assembly/transitions.rs
+  s_52eb5ca02d55d1::t_de533c4a4036b3 1-463
+crates/bench/upstream.txt
+  s_52eb5ca02d55d1::t_8de301918612c8 1-12
+crates/bench/youtube.py
+  s_52eb5ca02d55d1::t_269d2f18ec1563 1-357
+crates/fake-discord/Cargo.toml
+  s_52eb5ca02d55d1::t_61214e7fd0d402 1-28
+crates/fake-discord/README.md
+  s_52eb5ca02d55d1::t_e0477cadb33161 1-126
+crates/fake-discord/check
+  s_52eb5ca02d55d1::t_a2fcc1fe4d8b50 1-6
+crates/fake-discord/src/dave.rs
+  s_52eb5ca02d55d1::t_063de2b8c29ef5 1-356
+crates/fake-discord/src/gateway.rs
+  s_52eb5ca02d55d1::t_e2f98bbd0867f7 1-586
+crates/fake-discord/src/journal.rs
+  s_52eb5ca02d55d1::t_0b963d7129fff2 1-331
+crates/fake-discord/src/lib.rs
+  s_52eb5ca02d55d1::t_882337e633c13c 1-12
+crates/fake-discord/src/track.rs
+  s_52eb5ca02d55d1::t_ea90b711527120 1-215
+crates/fake-discord/src/transport.rs
+  s_52eb5ca02d55d1::t_9414937e54c2c7 1-223
+crates/media/Cargo.toml
+  s_52eb5ca02d55d1::t_31e0820faa5bd9 1-22
+crates/media/check
+  s_52eb5ca02d55d1::t_e7ada34cf7701d 1-25
+crates/media/reference/Dockerfile
+  s_52eb5ca02d55d1::t_390e54119d78cd 1-10
+crates/media/reference/Reference.java
+  s_52eb5ca02d55d1::t_151de0817cb812 1-146
+crates/media/reference/compare.py
+  s_52eb5ca02d55d1::t_e8fdc7c9551277 1-201
+crates/media/reference/fixtures.py
+  s_52eb5ca02d55d1::t_c436250efde53e 1-204
+crates/media/src/adts.rs
+  s_52eb5ca02d55d1::t_06a83b69024297 1-263
+crates/media/src/codec.rs
+  s_52eb5ca02d55d1::t_fd2c27ac7f2d5c 1-426
+crates/media/src/flac.rs
+  s_52eb5ca02d55d1::t_ca6936b95f1bf3 1-442
+crates/media/src/lib.rs
+  s_52eb5ca02d55d1::t_c19d927eb15548 1-322
+crates/media/src/matroska.rs
+  s_52eb5ca02d55d1::t_4701b80a87593e 1-522
+crates/media/src/mp3.rs
+  s_52eb5ca02d55d1::t_9d5803ca3ea92d 1-433
+crates/media/src/mp4.rs
+  s_52eb5ca02d55d1::t_386dba64d20f51 1-579
+crates/media/src/ogg.rs
+  s_52eb5ca02d55d1::t_762cc56f35e789 1-329
+crates/media/src/playlist.rs
+  s_52eb5ca02d55d1::t_b49150b61e76aa 1-107
+crates/media/src/stream.rs
+  s_52eb5ca02d55d1::t_d0ba175a4392eb 1-214
+crates/media/src/wav.rs
+  s_52eb5ca02d55d1::t_b85437b6592c6f 1-159
+crates/media/tests/media.rs
+  s_52eb5ca02d55d1::t_aad71689931b2c 1-203
+crates/media/tests/mutations.rs
+  s_52eb5ca02d55d1::t_4490773f899d19 1-124
+crates/media/tests/reference.rs
+  s_52eb5ca02d55d1::t_a4a12f73b7a34d 1-179
+crates/openmls_rust_crypto/Cargo.toml
+  s_52eb5ca02d55d1::t_b8d10b23f9e0d7 1-28
+crates/openmls_rust_crypto/src/lib.rs
+  s_52eb5ca02d55d1::t_e1fd69f6a3e350 1-33
+crates/openmls_rust_crypto/src/provider.rs
+  s_52eb5ca02d55d1::t_1074304f0808d9 1-359
+crates/openmls_rust_crypto/tests/rfc9180.rs
+  s_52eb5ca02d55d1::t_a01d97198b0cbc 1-106
+crates/player/Cargo.toml
+  s_52eb5ca02d55d1::t_9ae8774623e032 1-22
+crates/player/README.md
+  s_52eb5ca02d55d1::t_26dbb8282b8297 1-86
+crates/player/check
+  s_52eb5ca02d55d1::t_cedfa45f789341 1-53
+crates/player/reference/Dockerfile
+  s_52eb5ca02d55d1::t_9780706fccff67 1-9
+crates/player/reference/Reference.java
+  s_52eb5ca02d55d1::t_a56184ddf0e1e2 1-340
+crates/player/reference/scenarios
+  s_52eb5ca02d55d1::t_3492f86bbabf01 1-53
+crates/player/src/audio.rs
+  s_52eb5ca02d55d1::t_ef7008bbe5bc06 1-575
+crates/player/src/effects.rs
+  s_52eb5ca02d55d1::t_73b994934a6d88 1-459
+crates/player/src/filters.rs
+  s_52eb5ca02d55d1::t_15f918c59c4965 1-627
+crates/player/src/filters/dsp.rs
+  s_52eb5ca02d55d1::t_57795db54f8d49 1-157
+crates/player/src/lib.rs
+  s_52eb5ca02d55d1::t_9ce7f22981cf87 1-1139
+crates/player/src/stretch.rs
+  s_52eb5ca02d55d1::t_f28bd16b87a098 1-152
+crates/player/src/tests.rs
+  s_52eb5ca02d55d1::t_4c11ccbae8b5d1 1-1667
+crates/player/src/tests/cadence.rs
+  s_52eb5ca02d55d1::t_328f81db657cda 1-125
+crates/player/src/tests/effects.rs
+  s_52eb5ca02d55d1::t_fc6b93a0c92f5b 1-1071
+crates/player/src/tests/reference.rs
+  s_52eb5ca02d55d1::t_bdc6e596f519d9 1-609
+crates/player/src/worker.rs
+  s_52eb5ca02d55d1::t_2d65823c496a25 1-773
+crates/player/src/worker/radio.rs
+  s_52eb5ca02d55d1::t_bcb1d7d0f0b9ff 1-657
+crates/player/src/worker/render.rs
+  s_52eb5ca02d55d1::t_3876f428d5e920 1-818
+crates/server/Cargo.toml
+  s_52eb5ca02d55d1::t_68a96b99642511 1-55
+crates/server/build.rs
+  s_52eb5ca02d55d1::t_b7b2916334963b 1-46
+crates/server/src/api.rs
+  s_52eb5ca02d55d1::t_8bf8120aec79ed 1-835
+crates/server/src/audio.rs
+  s_52eb5ca02d55d1::t_2ad453fb02f658 1-472
+crates/server/src/bench.rs
+  s_52eb5ca02d55d1::t_85529c78446cb4 1-231
+crates/server/src/check.rs
+  s_52eb5ca02d55d1::t_28fe1694861088 1-629
+crates/server/src/config.rs
+  s_52eb5ca02d55d1::t_af3b2841d14967 1-1074
+crates/server/src/config/cloud.rs
+  s_52eb5ca02d55d1::t_d4aa2573a002b2 1-258
+crates/server/src/config/input.rs
+  s_52eb5ca02d55d1::t_75208a4f672bf0 1-564
+crates/server/src/config/plugins.rs
+  s_52eb5ca02d55d1::t_dc209dc2eec32d 1-723
+crates/server/src/fixture.rs
+  s_52eb5ca02d55d1::t_6d36a27c4aba5c 1-44
+crates/server/src/fuzz.rs
+  s_52eb5ca02d55d1::t_67ce657d174ef5 1-76
+crates/server/src/h2c.rs
+  s_52eb5ca02d55d1::t_c4286d74f33379 1-153
+crates/server/src/hardening.rs
+  s_52eb5ca02d55d1::t_e8a3e44632d347 1-182
+crates/server/src/healthcheck.rs
+  s_52eb5ca02d55d1::t_663effbe13f40e 1-32
+crates/server/src/host.rs
+  s_52eb5ca02d55d1::t_3135b9b6f42602 1-622
+crates/server/src/host/frames.rs
+  s_52eb5ca02d55d1::t_69c4ab44f2988c 1-448
+crates/server/src/host/routes.rs
+  s_52eb5ca02d55d1::t_cadf951d143f17 1-288
+crates/server/src/java.rs
+  s_52eb5ca02d55d1::t_2c13c726c38b16 1-475
+crates/server/src/known.rs
+  s_52eb5ca02d55d1::t_7694b329b80a36 1-371
+crates/server/src/logging/file.rs
+  s_52eb5ca02d55d1::t_e51eb004f05555 1-405
+crates/server/src/logging/mod.rs
+  s_52eb5ca02d55d1::t_cfddb0aa82fb0b 1-408
+crates/server/src/logging/redact.rs
+  s_52eb5ca02d55d1::t_d17be08d4d9689 1-389
+crates/server/src/logging/sentry.rs
+  s_52eb5ca02d55d1::t_4143d8b2b56be8 1-259
+crates/server/src/main.rs
+  s_52eb5ca02d55d1::t_35b4a2e9283a48 1-430
+crates/server/src/metrics.rs
+  s_52eb5ca02d55d1::t_b075b2624a2bb3 1-538
+crates/server/src/pages.rs
+  s_52eb5ca02d55d1::t_3173961a33cfcf 1-125
+crates/server/src/player.rs
+  s_52eb5ca02d55d1::t_3c3216cc39251d 1-652
+crates/server/src/player/markers.rs
+  s_52eb5ca02d55d1::t_d8bddd77c75c48 1-196
+crates/server/src/player/markers/sponsor.rs
+  s_52eb5ca02d55d1::t_4b4e1945ae288e 1-186
+crates/server/src/player/patch.rs
+  s_52eb5ca02d55d1::t_1a05a291ebb1ee 1-611
+crates/server/src/seats.rs
+  s_52eb5ca02d55d1::t_2b96203d5bdf02 1-82
+crates/server/src/stats.rs
+  s_52eb5ca02d55d1::t_aad88db619a5e8 1-270
+crates/server/src/ws.rs
+  s_52eb5ca02d55d1::t_59c4c8cf1e977d 1-990
+crates/server/tests/logging.rs
+  s_52eb5ca02d55d1::t_ccf5f85f51d4b9 1-327
+crates/sources/Cargo.toml
+  s_52eb5ca02d55d1::t_0966c35e0be48b 1-48
+crates/sources/README.md
+  s_52eb5ca02d55d1::t_b6622d912977ed 1-61
+crates/sources/check
+  s_52eb5ca02d55d1::t_09e3dc7568857b 1-49
+crates/sources/reference/Dockerfile
+  s_52eb5ca02d55d1::t_bf5ffb53af1019 1-9
+crates/sources/reference/Reference.java
+  s_52eb5ca02d55d1::t_99449dd413e8bc 1-115
+crates/sources/reference/compare.py
+  s_52eb5ca02d55d1::t_42122c77616839 1-102
+crates/sources/reference/lavasrc/Extensions.java
+  s_52eb5ca02d55d1::t_d355264c281a92 1-67
+crates/sources/reference/lavasrc/Playback.java
+  s_52eb5ca02d55d1::t_7f34759f9f3efa 1-60
+crates/sources/reference/lavasrc/Providers.java
+  s_52eb5ca02d55d1::t_44b2c4091bdb7c 1-33
+crates/sources/reference/lavasrc/README.md
+  s_52eb5ca02d55d1::t_278a2cc11c9c41 1-40
+crates/sources/reference/lavasrc/cases.py
+  s_52eb5ca02d55d1::t_0680b5fe9df825 1-95
+crates/sources/reference/lavasrc/check
+  s_52eb5ca02d55d1::t_81aaff68255875 1-37
+crates/sources/reference/lavasrc/compare.py
+  s_52eb5ca02d55d1::t_96a9816e1862c9 1-40
+crates/sources/reference/lavasrc/fixture-dlp
+  s_52eb5ca02d55d1::t_5eb9571608f1eb 1-31
+crates/sources/reference/lavasrc/load.py
+  s_52eb5ca02d55d1::t_a344db67858389 1-88
+crates/sources/reference/lavasrc/prepare
+  s_52eb5ca02d55d1::t_81d46648ef1d1e 1-18
+crates/sources/reference/lavasrc/replay.rs
+  s_52eb5ca02d55d1::t_349c7d122de6b7 1-271
+crates/sources/reference/lavasrc/site.py
+  s_52eb5ca02d55d1::t_e821d8504e3945 1-223
+crates/sources/reference/load.py
+  s_52eb5ca02d55d1::t_ade2d7983caffa 1-97
+crates/sources/reference/prepare
+  s_52eb5ca02d55d1::t_52737cb300a434 1-14
+crates/sources/reference/site_scenarios.py
+  s_52eb5ca02d55d1::t_adf0c74a0e3ddc 1-185
+crates/sources/reference/sites/README.md
+  s_52eb5ca02d55d1::t_90e60c2a38d62e 1-34
+crates/sources/reference/sites/Reference.java
+  s_52eb5ca02d55d1::t_f5c77035bfb84b 1-76
+crates/sources/reference/sites/cases.py
+  s_52eb5ca02d55d1::t_a9bd2a0b462950 1-62
+crates/sources/reference/sites/check
+  s_52eb5ca02d55d1::t_8cddd667d4d13b 1-35
+crates/sources/reference/sites/compare.py
+  s_52eb5ca02d55d1::t_b9cb3da6e38f3c 1-139
+crates/sources/reference/sites/live
+  s_52eb5ca02d55d1::t_26429a45b69cf8 1-6
+crates/sources/reference/sites/load.py
+  s_52eb5ca02d55d1::t_a9637c19dfd388 1-61
+crates/sources/reference/sites/prepare
+  s_52eb5ca02d55d1::t_de5cca6c7fb90e 1-27
+crates/sources/reference/sites/replay.rs
+  s_52eb5ca02d55d1::t_05cb1c2a162609 1-328
+crates/sources/reference/sites/site.py
+  s_52eb5ca02d55d1::t_f289735c41b042 1-241
+crates/sources/reference/soundcloud/Dockerfile
+  s_52eb5ca02d55d1::t_b43b6af72ada73 1-3
+crates/sources/reference/soundcloud/README.md
+  s_52eb5ca02d55d1::t_174c487390e210 1-52
+crates/sources/reference/soundcloud/Reference.java
+  s_52eb5ca02d55d1::t_d416d178d36a12 1-88
+crates/sources/reference/soundcloud/check
+  s_52eb5ca02d55d1::t_0fd34b5b5cf07c 1-43
+crates/sources/reference/soundcloud/compare.py
+  s_52eb5ca02d55d1::t_32f81f94d07253 1-108
+crates/sources/reference/soundcloud/fixtures.py
+  s_52eb5ca02d55d1::t_166cf4b57fe4c0 1-86
+crates/sources/reference/soundcloud/live
+  s_52eb5ca02d55d1::t_4a109b833ddf83 1-6
+crates/sources/reference/soundcloud/live.rs
+  s_52eb5ca02d55d1::t_4e25d7ebe182f5 1-82
+crates/sources/reference/soundcloud/load.py
+  s_52eb5ca02d55d1::t_9edf7e282ff339 1-66
+crates/sources/reference/soundcloud/prepare
+  s_52eb5ca02d55d1::t_f255e3a762ff55 1-24
+crates/sources/reference/soundcloud/replay.rs
+  s_52eb5ca02d55d1::t_8eaa7a0b7481a1 1-470
+crates/sources/reference/soundcloud/site.py
+  s_52eb5ca02d55d1::t_f6f36c3ccb795d 1-210
+crates/sources/reference/youtube/Dockerfile
+  s_52eb5ca02d55d1::t_7944e279e03e7f 1-12
+crates/sources/reference/youtube/README.md
+  s_52eb5ca02d55d1::t_6ef19b4c244388 1-166
+crates/sources/reference/youtube/Real.java
+  s_52eb5ca02d55d1::t_b0c8ec755513d4 1-116
+crates/sources/reference/youtube/Timing.java
+  s_52eb5ca02d55d1::t_4f4f3ecaa6944b 1-73
+crates/sources/reference/youtube/check
+  s_52eb5ca02d55d1::t_60f331dd5ffac6 1-48
+crates/sources/reference/youtube/compare.py
+  s_52eb5ca02d55d1::t_394cc73437ba01 1-240
+crates/sources/reference/youtube/fake.py
+  s_52eb5ca02d55d1::t_ca5303ad063c9a 1-359
+crates/sources/reference/youtube/journal.rs
+  s_52eb5ca02d55d1::t_032ee8622077df 1-42
+crates/sources/reference/youtube/outage.py
+  s_52eb5ca02d55d1::t_71b5281d9cfd20 1-117
+crates/sources/reference/youtube/outage.rs
+  s_52eb5ca02d55d1::t_6b083d17ed4a49 1-308
+crates/sources/reference/youtube/prepare
+  s_52eb5ca02d55d1::t_3a56615b269715 1-20
+crates/sources/reference/youtube/real
+  s_52eb5ca02d55d1::t_d1538a48eabd32 1-121
+crates/sources/reference/youtube/real.rs
+  s_52eb5ca02d55d1::t_817eddf69b9099 1-373
+crates/sources/reference/youtube/reference.py
+  s_52eb5ca02d55d1::t_95cdd9fbba1502 1-131
+crates/sources/reference/youtube/replay
+  s_52eb5ca02d55d1::t_baedd8ae2d5760 1-48
+crates/sources/reference/youtube/run.rs
+  s_52eb5ca02d55d1::t_bc3c9b143f2af7 1-788
+crates/sources/src/bandcamp.rs
+  s_52eb5ca02d55d1::t_eb748d61ce8663 1-456
+crates/sources/src/hls.rs
+  s_52eb5ca02d55d1::t_e43e2619832955 1-561
+crates/sources/src/http/connection.rs
+  s_52eb5ca02d55d1::t_e6273e03eaf016 1-227
+crates/sources/src/http/data.rs
+  s_52eb5ca02d55d1::t_cc0d7900917f03 1-243
+crates/sources/src/http/journal.rs
+  s_52eb5ca02d55d1::t_8117fc5c240982 1-42
+crates/sources/src/http/mod.rs
+  s_52eb5ca02d55d1::t_92468455a003ed 1-926
+crates/sources/src/http/retry.rs
+  s_52eb5ca02d55d1::t_783b824e953fd6 1-193
+crates/sources/src/http/tests.rs
+  s_52eb5ca02d55d1::t_2241c55e99c78e 1-1127
+crates/sources/src/http/tests/outage.rs
+  s_52eb5ca02d55d1::t_56bdbb077b9cbf 1-334
+crates/sources/src/http/tests/playback.rs
+  s_52eb5ca02d55d1::t_489668dfbd1ee2 1-377
+crates/sources/src/http/uri.rs
+  s_52eb5ca02d55d1::t_236224fbc497a9 1-123
+crates/sources/src/lavasrc/apple.rs
+  s_52eb5ca02d55d1::t_3629c8f6e09765 1-219
+crates/sources/src/lavasrc/config.rs
+  s_52eb5ca02d55d1::t_5a3b21467abcca 1-381
+crates/sources/src/lavasrc/deezer.rs
+  s_52eb5ca02d55d1::t_cbf1f506ea74fd 1-301
+crates/sources/src/lavasrc/direct.rs
+  s_52eb5ca02d55d1::t_454946fe9611ed 1-114
+crates/sources/src/lavasrc/extra.rs
+  s_52eb5ca02d55d1::t_f90dd567a646df 1-185
+crates/sources/src/lavasrc/jiosaavn.rs
+  s_52eb5ca02d55d1::t_7569a150b8a4c4 1-221
+crates/sources/src/lavasrc/lyrics.rs
+  s_52eb5ca02d55d1::t_b0471bb51dc7f7 1-394
+crates/sources/src/lavasrc/mirror.rs
+  s_52eb5ca02d55d1::t_41e9bb7aa6dcaf 1-220
+crates/sources/src/lavasrc/mod.rs
+  s_52eb5ca02d55d1::t_cddb25aef1c354 1-419
+crates/sources/src/lavasrc/partner.rs
+  s_52eb5ca02d55d1::t_972866b57dc4c2 1-294
+crates/sources/src/lavasrc/qobuz.rs
+  s_52eb5ca02d55d1::t_a9ac80b2cb5d1f 1-209
+crates/sources/src/lavasrc/search.rs
+  s_52eb5ca02d55d1::t_5790ca6be4098c 1-486
+crates/sources/src/lavasrc/spotify.rs
+  s_52eb5ca02d55d1::t_4a9e34912c17d5 1-390
+crates/sources/src/lavasrc/tests.rs
+  s_52eb5ca02d55d1::t_4e174d86c6fbcd 1-464
+crates/sources/src/lavasrc/tidal.rs
+  s_52eb5ca02d55d1::t_ddee134c85899c 1-158
+crates/sources/src/lavasrc/vk.rs
+  s_52eb5ca02d55d1::t_c62b6c5567aee6 1-201
+crates/sources/src/lavasrc/yandex.rs
+  s_52eb5ca02d55d1::t_4ef65bc0fa2e5c 1-287
+crates/sources/src/lavasrc/ytdlp.rs
+  s_52eb5ca02d55d1::t_30e489f26106cc 1-304
+crates/sources/src/lib.rs
+  s_52eb5ca02d55d1::t_b628f8405875f7 1-723
+crates/sources/src/loads.rs
+  s_52eb5ca02d55d1::t_e008c2a0d6d5fa 1-269
+crates/sources/src/local.rs
+  s_52eb5ca02d55d1::t_4c544fb3a0815d 1-210
+crates/sources/src/native/engine.rs
+  s_52eb5ca02d55d1::t_8ccf3c66ce003b 1-332
+crates/sources/src/native/mod.rs
+  s_52eb5ca02d55d1::t_c69acfca6e095f 1-340
+crates/sources/src/native/net.rs
+  s_52eb5ca02d55d1::t_ddc24466fccbf2 1-270
+crates/sources/src/native/tests.rs
+  s_52eb5ca02d55d1::t_2dead3ac631850 1-563
+crates/sources/src/native/wire.rs
+  s_52eb5ca02d55d1::t_ec98f1542378b5 1-287
+crates/sources/src/niconico.rs
+  s_52eb5ca02d55d1::t_ddefd2619267cb 1-422
+crates/sources/src/page.rs
+  s_52eb5ca02d55d1::t_026d0cb7e9dd52 1-46
+crates/sources/src/policy.rs
+  s_52eb5ca02d55d1::t_fd333556b7e4a1 1-155
+crates/sources/src/radio.rs
+  s_52eb5ca02d55d1::t_5705d634342743 1-347
+crates/sources/src/rotation.rs
+  s_52eb5ca02d55d1::t_c79f26d4506a06 1-696
+crates/sources/src/sites.rs
+  s_52eb5ca02d55d1::t_d51f30d50e7611 1-84
+crates/sources/src/soundcloud/client.rs
+  s_52eb5ca02d55d1::t_4b831dfd31aa43 1-223
+crates/sources/src/soundcloud/mod.rs
+  s_52eb5ca02d55d1::t_8043419e024fc7 1-544
+crates/sources/src/soundcloud/play.rs
+  s_52eb5ca02d55d1::t_655630f64960bf 1-419
+crates/sources/src/soundcloud/track_data.rs
+  s_52eb5ca02d55d1::t_1fe12d22dcbf72 1-108
+crates/sources/src/stream.rs
+  s_52eb5ca02d55d1::t_ce41dd50820cd1 1-755
+crates/sources/src/twitch.rs
+  s_52eb5ca02d55d1::t_2bbcd2a9a1ad93 1-334
+crates/sources/src/vimeo.rs
+  s_52eb5ca02d55d1::t_eaeef9842c647f 1-221
+crates/sources/src/youtube/api.rs
+  s_52eb5ca02d55d1::t_4e827798658c48 1-493
+crates/sources/src/youtube/config.rs
+  s_52eb5ca02d55d1::t_a9b836e254d791 1-386
+crates/sources/src/youtube/data/api.json
+  s_52eb5ca02d55d1::t_9d418a80978f8a 1-21
+crates/sources/src/youtube/data/clients.json
+  s_52eb5ca02d55d1::t_629de6bfd5386b 1-44
+crates/sources/src/youtube/data/oauth.json
+  s_52eb5ca02d55d1::t_8caa1283fb6228 1-6
+crates/sources/src/youtube/format.rs
+  s_52eb5ca02d55d1::t_993ab929466507 1-255
+crates/sources/src/youtube/id.rs
+  s_52eb5ca02d55d1::t_395586a3d13626 1-187
+crates/sources/src/youtube/live.rs
+  s_52eb5ca02d55d1::t_fec15291821f8c 1-342
+crates/sources/src/youtube/metadata.rs
+  s_52eb5ca02d55d1::t_2cd10bb22c385c 1-474
+crates/sources/src/youtube/mod.rs
+  s_52eb5ca02d55d1::t_cdfd36919810f0 1-604
+crates/sources/src/youtube/oauth.rs
+  s_52eb5ca02d55d1::t_083b4529d2495b 1-466
+crates/sources/src/youtube/playback.rs
+  s_52eb5ca02d55d1::t_0e3998c030f799 1-929
+crates/sources/src/youtube/tests.rs
+  s_52eb5ca02d55d1::t_3ee2ebddc23989 1-337
+crates/sources/tests/coalescing.rs
+  s_52eb5ca02d55d1::t_66856c6011fb5b 1-202
+crates/sources/tests/load.rs
+  s_52eb5ca02d55d1::t_2a1cf68cab87f3 1-203
+crates/sources/tests/reference.rs
+  s_52eb5ca02d55d1::t_673f92e47a4aa3 1-136
+crates/track/Cargo.toml
+  s_52eb5ca02d55d1::t_2f4f6dcea75907 1-13
+crates/track/src/codec.rs
+  s_52eb5ca02d55d1::t_984bcee9e9af3c 1-307
+crates/track/src/lib.rs
+  s_52eb5ca02d55d1::t_7360f638953832 1-112
+crates/track/tests/codec.rs
+  s_52eb5ca02d55d1::t_8ddc0adcd8a5f6 1-109
+crates/voice/Cargo.toml
+  s_52eb5ca02d55d1::t_81baabfe58587e 1-35
+crates/voice/README.md
+  s_52eb5ca02d55d1::t_20278b66c45c9c 1-232
+crates/voice/check
+  s_52eb5ca02d55d1::t_ce7843b80ce98d 1-143
+crates/voice/src/cadence.rs
+  s_52eb5ca02d55d1::t_c990ba9986aa37 1-568
+crates/voice/src/crypto.rs
+  s_52eb5ca02d55d1::t_bee4fabf3ebe23 1-366
+crates/voice/src/dave.rs
+  s_52eb5ca02d55d1::t_1caf19e77f3d42 1-476
+crates/voice/src/gateway.rs
+  s_52eb5ca02d55d1::t_62039f6b9de58a 1-746
+crates/voice/src/lib.rs
+  s_52eb5ca02d55d1::t_2182621ed6c6cd 1-428
+crates/voice/src/wire.rs
+  s_52eb5ca02d55d1::t_1024e4008c4fc7 1-576
+crates/voice/tests/client/mod.rs
+  s_52eb5ca02d55d1::t_3d8bef0d046d41 1-272
+crates/voice/tests/client/native.rs
+  s_52eb5ca02d55d1::t_180df9de754333 1-146
+crates/voice/tests/koe-MIT.txt
+  s_52eb5ca02d55d1::t_db7d55a241da89 1-21
+crates/voice/tests/rtp.txt
+  s_52eb5ca02d55d1::t_7a2b0c2d3cee85 1-67
+crates/voice/tests/scenarios.rs
+  s_52eb5ca02d55d1::t_89fa0df079cab0 1-1158
+crates/voice/tests/suite/dave.rs
+  s_52eb5ca02d55d1::t_5c51f2adad3d5a 1-606
+crates/voice/tests/suite/gateway.rs
+  s_52eb5ca02d55d1::t_d96961cfae606f 1-1190
+deny.toml
+  s_52eb5ca02d55d1::t_539e18ee153098 1-27
+docs/additions.md
+  s_52eb5ca02d55d1::t_9183b4d3dd73bd 1-92
+docs/codecs.md
+  s_52eb5ca02d55d1::t_04a74e6c841821 1-117
+docs/design.md
+  s_52eb5ca02d55d1::t_1f5b6ddd2ce130 1-194
+docs/inventory/10-server.md
+  s_52eb5ca02d55d1::t_9f28d96083dcf3 1-215
+docs/inventory/20-media-and-player.md
+  s_52eb5ca02d55d1::t_6c2d481ffb6c6e 1-670
+docs/inventory/30-sources.md
+  s_52eb5ca02d55d1::t_74271bb0602980 1-942
+docs/inventory/40-voice.md
+  s_52eb5ca02d55d1::t_32114eec50d988 1-561
+docs/inventory/50-youtube.md
+  s_52eb5ca02d55d1::t_c4bf986cec1e47 1-648
+docs/inventory/60-filters.md
+  s_52eb5ca02d55d1::t_f5ce6c25112a4e 1-64
+docs/inventory/70-additions.md
+  s_52eb5ca02d55d1::t_1649a700f9fc1c 1-114
+docs/inventory/80-plugins.md
+  s_52eb5ca02d55d1::t_1823fc3862119f 1-65
+docs/inventory/81-known-plugins.md
+  s_52eb5ca02d55d1::t_9b3887a4d45a32 1-178
+docs/inventory/82-lavasrc.md
+  s_52eb5ca02d55d1::t_d533c4fa882a73 1-133
+docs/inventory/README.md
+  s_52eb5ca02d55d1::t_b8c7349e2c6f7e 1-35
+docs/measurements.md
+  s_52eb5ca02d55d1::t_05650f197986d4 1-39
+docs/measurements/final.md
+  s_52eb5ca02d55d1::t_7393c5d48d480b 1-88
+docs/measurements/final/current.jsonl
+  s_52eb5ca02d55d1::t_fa3e271c875eb4 1-300
+docs/measurements/final/threshold-mp3-1-1.jsonl
+  s_52eb5ca02d55d1::t_a7a1da8bc37b8d 1-29
+docs/measurements/final/threshold-mp3-2-1.jsonl
+  s_52eb5ca02d55d1::t_67eb3dfaf233e9 1-13
+docs/native-plugins.md
+  s_52eb5ca02d55d1::t_7f50fa60a42b75 1-134
+docs/operations.md
+  s_52eb5ca02d55d1::t_cce9e4b92d3b2d 1-498
+docs/plugin-bridge.md
+  s_52eb5ca02d55d1::t_b2b9a7f711d676 1-187
+examples/shoukaku/README.md
+  s_52eb5ca02d55d1::t_b241b261021d21 1-77
+examples/shoukaku/empty.cjs
+  s_52eb5ca02d55d1::t_6f0feb0cfdb000 1-18
+examples/shoukaku/restart.cjs
+  s_52eb5ca02d55d1::t_45223a1d82abe3 1-51
+examples/shoukaku/resume.cjs
+  s_52eb5ca02d55d1::t_8af1b7c6fd210d 1-20
+examples/shoukaku/upgrade.cjs
+  s_52eb5ca02d55d1::t_25979bb4ad91af 1-28
+fuzz/.gitignore
+  s_52eb5ca02d55d1::t_57d978ab53500f 1-4
+fuzz/Cargo.lock
+  s_52eb5ca02d55d1::t_556689ecea5dea 1-3130
+fuzz/Cargo.toml
+  s_52eb5ca02d55d1::t_c773b04c2301ee 1-245
+fuzz/README.md
+  s_52eb5ca02d55d1::t_0a1d2ec3ec1884 1-20
+fuzz/seeds.py
+  s_52eb5ca02d55d1::t_13509e9d34230c 1-258
+fuzz/src/http.rs
+  s_52eb5ca02d55d1::t_74a33954b9df92 1-105
+fuzz/src/lib.rs
+  s_52eb5ca02d55d1::t_725f69dda5004d 1-237
+fuzz/src/mls.rs
+  s_52eb5ca02d55d1::t_8b510f629c9249 1-93
+fuzz/target.rs
+  s_52eb5ca02d55d1::t_7ca53cc1a68c3e 1-5
+licenses/Lavalink-MIT.txt
+  s_52eb5ca02d55d1::t_4d677952bb0674 1-21
+licenses/lavaplayer-Apache-2.0.txt
+  s_52eb5ca02d55d1::t_3a23ee0da023a6 1-201
+licenses/openmls-MIT.txt
+  s_52eb5ca02d55d1::t_96a682c65eb122 1-19
+licenses/youtube-source-MIT.txt
+  s_52eb5ca02d55d1::t_fcfc9fda29b23d 1-21
+plugin-bridge/Dockerfile
+  s_52eb5ca02d55d1::t_d60fbd931ef819 1-23
+plugin-bridge/lavalink-plugins/clinkstone-bridge.properties
+  s_52eb5ca02d55d1::t_b13605be65e5a3 1-3
+plugin-bridge/src/Bridge.java
+  s_52eb5ca02d55d1::t_617d9b55347d4a 1-211
+plugin-bridge/test/Fixture.java
+  s_52eb5ca02d55d1::t_81dcfed349636d 1-204
+plugins/Cargo.lock
+  s_52eb5ca02d55d1::t_01023b258760a8 1-137
+plugins/Cargo.toml
+  s_52eb5ca02d55d1::t_b5430428a48a47 1-20
+plugins/audiomack/Cargo.toml
+  s_52eb5ca02d55d1::t_8337cdf4a94f78 1-16
+plugins/audiomack/src/lib.rs
+  s_52eb5ca02d55d1::t_b804741f825a56 1-167
+plugins/audiomack/tests/album.html
+  s_52eb5ca02d55d1::t_89327d0802f3db 1
+plugins/audiomack/tests/playlist.html
+  s_52eb5ca02d55d1::t_cd9703e8117278 1
+plugins/audiomack/tests/song.html
+  s_52eb5ca02d55d1::t_091e092a086339 1
+plugins/audius/Cargo.toml
+  s_52eb5ca02d55d1::t_5f32edd95c536a 1-16
+plugins/audius/src/lib.rs
+  s_52eb5ca02d55d1::t_3c130fd5045614 1-277
+plugins/example-source/Cargo.toml
+  s_52eb5ca02d55d1::t_8748f669ca501b 1-16
+plugins/example-source/site.py
+  s_52eb5ca02d55d1::t_957e00608fb697 1-109
+plugins/example-source/src/lib.rs
+  s_52eb5ca02d55d1::t_620a5f3b1a07bf 1-66
+plugins/example-source/test.cjs
+  s_52eb5ca02d55d1::t_57311a5eb2259e 1-52
+plugins/fixtures/Cargo.toml
+  s_52eb5ca02d55d1::t_95048c8a1b5fbf 1-19
+plugins/fixtures/limits.py
+  s_52eb5ca02d55d1::t_8af8e5a5f99cbe 1-37
+plugins/fixtures/src/lib.rs
+  s_52eb5ca02d55d1::t_9c70d271979396 1-85
+plugins/sdk/Cargo.toml
+  s_52eb5ca02d55d1::t_de50d290e38ab5 1-11
+plugins/sdk/src/lib.rs
+  s_52eb5ca02d55d1::t_bc5475b1f5c3ad 1-104
+renovate.json
+  s_52eb5ca02d55d1::t_5c5c7c783fa90f 1-220
+tools/application.yml
+  s_52eb5ca02d55d1::t_1ab892055be3b0 1-6
+tools/bench
+  s_52eb5ca02d55d1::t_6061f99d67272f 1-162
+tools/build-sources
+  s_52eb5ca02d55d1::t_c1e9f91ad49fb8 1-17
+tools/cargo
+  s_52eb5ca02d55d1::t_1cbc8c4b7ebb46 1-17
+tools/changes
+  s_52eb5ca02d55d1::t_0139fbf2b5e5f2 1-28
+tools/check-image
+  s_52eb5ca02d55d1::t_f6c66fe8cae57d 1-24
+tools/clinkstone.service
+  s_52eb5ca02d55d1::t_8aff208700afc0 1-40
+tools/deny
+  s_52eb5ca02d55d1::t_bdf998eeedc241 1-6
+tools/fuzz
+  s_52eb5ca02d55d1::t_169bd8bbf0b4dd 1-109
+tools/fuzz.Dockerfile
+  s_52eb5ca02d55d1::t_fd8dce1b9367a5 1-8
+tools/image-licenses
+  s_52eb5ca02d55d1::t_0b457977afd279 1-32
+tools/image-tools
+  s_52eb5ca02d55d1::t_57f0bff9bf1e82 1-21
+tools/licenses/davey-MIT.txt
+  s_52eb5ca02d55d1::t_e6eda7b8db6d6c 1-21
+tools/licenses/libunwind.txt
+  s_52eb5ca02d55d1::t_3aa6056d5a652a 1-311
+tools/licenses/musl-1.2.5.txt
+  s_52eb5ca02d55d1::t_8cda152b9be343 1-193
+tools/licenses/wasmi-MIT.txt
+  s_52eb5ca02d55d1::t_2cb067a73922c8 1-25
+tools/licenses/wasmparser-MIT.txt
+  s_52eb5ca02d55d1::t_27044b9376514a 1-23
+tools/measure
+  s_52eb5ca02d55d1::t_df1ccdedd6581e 1-797
+tools/publish
+  s_52eb5ca02d55d1::t_e9b7deb05ae7e4 1-29
+tools/rust.Dockerfile
+  s_52eb5ca02d55d1::t_a92a84636e8b5c 1-6
+tools/scan
+  s_52eb5ca02d55d1::t_c86e59f9a8106c 1-44
+tools/watch/.dockerignore
+  s_52eb5ca02d55d1::t_1e5ef2f58b7c55 1-2
+tools/watch/alerts.test.yml
+  s_52eb5ca02d55d1::t_d4e5a7551cc223 1-49
+tools/watch/alerts.yml
+  s_52eb5ca02d55d1::t_7aabc184dad37f 1-27
+tools/watch/compose.yml
+  s_52eb5ca02d55d1::t_2a69400cc5cd7f 1-34
+tools/watch/lavalink-check.service
+  s_52eb5ca02d55d1::t_d2905e9699f470 1-15
+tools/watch/lavalink-check.timer
+  s_52eb5ca02d55d1::t_e82e8377a9abf4 1-10
+tools/watch/test_watch.py
+  s_52eb5ca02d55d1::t_6b74e2f105e7f2 1-54
+tools/watch/watch.py
+  s_52eb5ca02d55d1::t_6d729a853906be 1-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2e131c7223e832d8d5dbd37ddc9373d2fd0e74c0",
+  "prompts": {},
+  "sessions": {
+    "s_52eb5ca02d55d1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7794cbcb-58b5-44c2-8c68-8634fc6ff6c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "AGASSEAU Alexandre <alexandre.agasseau@youkyi.fr>"
+    }
+  }
+}
