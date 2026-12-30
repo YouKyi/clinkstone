@@ -15,7 +15,7 @@ docker buildx build --resource memory=4g --resource cpu-quota=200000 \
 
 ### Published image and HE-AAC
 
-A `v1.2.3` tag pushed to GitHub, equal to the version in `Cargo.toml`, runs all the checks, scans the image of each architecture for vulnerabilities and secrets, then publishes AMD64 and ARM64 on `ghcr.io` as `1.2.3`, `1` and `latest` (`.github/workflows/publish.yml`). A vulnerability or secret found stops the upload. The repository's `release` environment holds it for the maintainer's approval. `tools/publish prepare NAME VERSION` does the same thing without sending anything. This image is built without the HE-AAC decoder, still covered by patents in the United States until the end of 2027. AAC+ radios still play on it, with a duller sound and sometimes in mono. The rest is identical, ordinary AAC included.
+A `v1.2.3` tag pushed to GitHub, equal to the version in `Cargo.toml`, runs all the checks, scans the image of each architecture for vulnerabilities and secrets, then publishes AMD64 and ARM64 on `ghcr.io` as `1.2.3`, `1` and `latest`, and creates the release page with the Linux archives and the list of commits (`.github/workflows/publish.yml`). A vulnerability or secret found stops the upload. The repository's `release` environment holds it for the maintainer's approval. `tools/publish prepare NAME VERSION` does the same thing without sending anything. This image is built without the HE-AAC decoder, still covered by patents in the United States until the end of 2027. AAC+ radios still play on it, with a duller sound and sometimes in mono. The rest is identical, ordinary AAC included.
 
 The image you build yourself is the same. To decode HE-AAC in full, add `--build-arg LVRS_FEATURES=he-aac`. The `-java` image is not published.
 
@@ -27,7 +27,11 @@ gh attestation verify oci://ghcr.io/youkyi/clinkstone:VERSION --repo YouKyi/clin
 
 ## Install on Linux
 
-Without Docker on the playback machine, build the archive elsewhere. From the
+Without Docker on the playback machine, take the archive for AMD64 or ARM64 from the
+[release page](https://github.com/YouKyi/clinkstone/releases), starting with the version after 1.0.0.
+`gh attestation verify FILE --repo YouKyi/clinkstone` proves its origin.
+
+You can also build it yourself. From the
 root of the repository, on the build machine, choose `linux/amd64`,
 `linux/arm64` or `linux/arm/v7`. For several platforms, use separate
 output directories.
