@@ -275,6 +275,9 @@ impl Client {
             dns: Mutex::default(),
         }))
     }
+    pub(crate) fn timeouts(&self) -> Timeouts {
+        self.0.config.timeouts
+    }
     fn pool(&self) -> std::sync::MutexGuard<'_, Pool> {
         self.0.pool.lock().unwrap_or_else(|e| e.into_inner())
     }

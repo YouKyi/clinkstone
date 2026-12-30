@@ -381,3 +381,101 @@ fn metadata_renderers() {
         "Liste"
     );
 }
+
+/// A YouTube whose search answers after `delay`, and the number of searches it received.
+async fn slow_search(delay: Duration) -> (YouTube, Arc<AtomicU64>) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("site");
+    let root = format!(
+        "http://localhost:{}",
+        listener.local_addr().expect("port").port()
+    );
+    let searches = Arc::new(AtomicU64::new(0));
+    let seen = searches.clone();
+    tokio::spawn(async move {
+        while let Ok((mut socket, _)) = listener.accept().await {
+            let seen = seen.clone();
+            tokio::spawn(async move {
+                let mut buf = vec![0; 16384];
+                let n = socket.read(&mut buf).await.unwrap_or(0);
+                if buf[..n].starts_with(b"POST /search") {
+                    seen.fetch_add(1, Ordering::Relaxed);
+                    tokio::time::sleep(delay).await;
+                }
+                let body = json!({"contents":{"sectionListRenderer":{"contents":[
+                    {"itemSectionRenderer":{"contents":[{"compactVideoRenderer":{
+                        "videoId":"0123456789A",
+                        "title":{"runs":[{"text":"Found"}]},
+                        "longBylineText":{"runs":[{"text":"Author"}]},
+                        "lengthText":{"runs":[{"text":"1:00"}]}
+                    }}]}}
+                ]}}})
+                .to_string();
+                let _ = socket
+                    .write_all(
+                        format!(
+                            "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+                            body.len()
+                        )
+                        .as_bytes(),
+                    )
+                    .await;
+            });
+        }
+    });
+    let source = new(
+        Client::new(
+            crate::tls_roots().expect("CA"),
+            http::Config {
+                allowed_hosts: vec!["localhost".into()],
+                ..Default::default()
+            },
+        ),
+        Options {
+            clients: Some(["IOS", "ANDROID", "ANDROID_VR"].map(str::to_owned).into()),
+            ..Default::default()
+        },
+    )
+    .await
+    .expect("source");
+    {
+        let mut session = source.0.write().expect("session");
+        let api = &mut Arc::get_mut(&mut session).expect("alone").data.api;
+        api.search = format!("{root}/search");
+        api.visitor = format!("{root}/visitor");
+    }
+    (source, searches)
+}
+
+#[tokio::test]
+async fn slow_searches_are_awaited_within_a_limit() {
+    let late = async {
+        let (source, searches) = slow_search(Duration::from_millis(3500)).await;
+        let found = source.load(&Reference::new("ytsearch:music")).await;
+        assert!(
+            matches!(&found, Ok(Some(Item::Result(LoadResult::Search(t)))) if t[0].info.title == "Found"),
+            "{:?}",
+            found.err()
+        );
+        assert_eq!(searches.load(Ordering::Relaxed), 1);
+    };
+    let silent = async {
+        let (source, searches) = slow_search(Duration::from_secs(60)).await;
+        let start = Instant::now();
+        let error = source
+            .load(&Reference::new("ytsearch:music"))
+            .await
+            .err()
+            .expect("silence");
+        assert_eq!(error.reason, Some(Reason::Network));
+        assert_eq!(searches.load(Ordering::Relaxed), 2);
+        assert!(
+            start.elapsed() < Duration::from_secs(14),
+            "{:?}",
+            start.elapsed()
+        );
+    };
+    tokio::join!(late, silent);
+}

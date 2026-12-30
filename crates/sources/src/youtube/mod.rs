@@ -51,6 +51,10 @@ pub const PLUGIN: &str = "youtube-plugin";
 const MANAGER: &str = "dev.lavalink.youtube.YoutubeAudioSourceManager";
 const LOADER: &str = "dev.lavalink.youtube.plugin.YoutubePluginLoader";
 const PRIVATE: &str = "This is a private video.";
+/// YouTube takes about 3.5 s to answer a broad search such as "music", more than the
+/// usual 3 s. Every client waits for the same answer, so a second silence is enough.
+const SEARCH_WAIT: Duration = Duration::from_secs(6);
+const SEARCH_LIMIT: Duration = Duration::from_secs(12);
 const MISMATCH: &str = "The video returned is not what was requested.";
 
 fn fail(msg: impl Into<String>) -> TrackError {
@@ -277,9 +281,9 @@ impl Source for YouTube {
     fn load<'a>(&'a self, r: &'a Reference) -> BoxFuture<'a, Result<Option<Item>, TrackError>> {
         let s = self.session();
         Box::pin(async move {
-            s.load(&r.identifier, None).await.inspect_err(|_| {
+            s.load(&r.identifier, None).await.inspect_err(|e| {
                 let id = if id::video_id(&r.identifier) { &r.identifier } else { "<redacted>" };
-                tracing::error!(target: "lavalink.server.player.AudioLoaderRestHandler", "Failed to load track for identifier {id}");
+                tracing::error!(target: "lavalink.server.player.AudioLoaderRestHandler", "Failed to load track for identifier {id} ({})", e.reason.unwrap_or(Reason::Unavailable).name());
             })
         })
     }
@@ -375,6 +379,8 @@ impl Session {
             return Ok(Some(Item::Result(LoadResult::Empty)));
         }
         let video = matches!(target, Target::Video(_));
+        let search = matches!(target, Target::Search(_));
+        let start = Instant::now();
         let mut candidates = if video {
             self.video_profiles(Some(raw))
         } else {
@@ -385,6 +391,9 @@ impl Session {
         let mut failures = Vec::new();
         let mut empty = false;
         for i in 0..candidates.len() {
+            if search && start.elapsed() >= SEARCH_LIMIT {
+                break;
+            }
             let _trial = video.then(|| self.probe_next(&mut candidates[i..]));
             let index = candidates[i];
             let p = &self.profiles[index];

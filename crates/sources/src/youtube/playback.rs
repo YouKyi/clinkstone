@@ -75,7 +75,10 @@ impl Resource {
             if let Some((range, pos, fresh)) = live {
                 range.apply(&mut r, pos, fresh)?;
             }
-            let mut res = self.session.send(r, live.is_some()).await?;
+            let mut res = self
+                .session
+                .send(r, live.is_some().then(http::Timeouts::default))
+                .await?;
             match res.redirect().map_err(|_| bad_range())? {
                 Some(next) => url = media_url(&next)?,
                 None => {
