@@ -17,7 +17,7 @@ docker buildx build --resource memory=4g --resource cpu-quota=200000 \
 
 A `v1.2.3` tag pushed to GitHub runs all the checks, scans the image of each architecture for vulnerabilities and secrets, then publishes AMD64 and ARM64 on `ghcr.io` (`.github/workflows/publish.yml`). A vulnerability or secret found stops the upload. The repository's `release` environment holds it for the maintainer's approval. `tools/publish prepare NAME VERSION` does the same thing without sending anything. This image is built without the HE-AAC decoder, still covered by patents in the United States until the end of 2027. AAC+ radios still play on it, with a duller sound and sometimes in mono. The rest is identical, ordinary AAC included.
 
-The image you build yourself decodes HE-AAC. To get the same one as the published image, add `--build-arg LVRS_FEATURES=`. The `-java` image is not published.
+The image you build yourself is the same. To decode HE-AAC in full, add `--build-arg LVRS_FEATURES=he-aac`. The `-java` image is not published.
 
 Each published image has an attestation: the signed proof that it comes from this repository, this commit and this workflow. To verify it:
 

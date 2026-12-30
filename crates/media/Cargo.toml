@@ -11,7 +11,7 @@ workspace = true
 
 [features]
 default = ["he-aac"]
-# Patents active in the United States until the end of 2027: the published image does without it.
+# Patents active in the United States until the end of 2027: the image is built without it, the tests cover both.
 he-aac = ["ruaac/he-aac"]
 
 [dependencies]

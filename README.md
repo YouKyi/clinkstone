@@ -38,7 +38,7 @@ docker exec clinkstone clinkstone check
 
 Point your bot at `127.0.0.1:2333`, without TLS, with the same password. An existing Lavalink `application.yml` can be mounted at `/opt/Lavalink/application.yml`. The server refuses to start if it declares a Java plugin it does not know.
 
-Building it yourself gives you the complete server. Published release images leave out the HE-AAC decoder, still covered by patents in the United States until late 2027: AAC+ web radios play with a duller sound.
+The image leaves out the HE-AAC decoder, still covered by patents in the United States until late 2027. Only AAC+ web radios are affected: they play with a duller sound. To include it, build with `--build-arg LVRS_FEATURES=he-aac`.
 
 `docker exec clinkstone clinkstone check youtube soundcloud` tells you whether these sites answer from your address.
 

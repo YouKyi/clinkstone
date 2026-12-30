@@ -23,7 +23,8 @@ fi
 # RUSTC_BOOTSTRAP opens the unstable options to the production rustc, for this use only.
 # -O lets fuzz/Cargo.toml set the debug checks. CFLAGS targets the target only: libopus and libsamplerate go through AddressSanitizer.
 cargo_fuzz() {
-    docker run --rm --init --name lvrs-fuzz-build --cpus "${LVRS_CPUS:-3}" --memory 4g --memory-swap 4g \
+    cpus=$(printf '%s\n' "${LVRS_CPUS:-3}" "$(docker info --format '{{.NCPU}}')" | sort -n | head -n 1)
+    docker run --rm --init --name lvrs-fuzz-build --cpus "$cpus" --memory 4g --memory-swap 4g \
         -v "$root:$root" -w "$root" -v lvrs-fuzz-target:/target -v lvrs-cargo:/usr/local/cargo/registry \
         -e RUSTC_BOOTSTRAP=1 -e CC=clang -e CXX=clang++ -e CARGO_TARGET_DIR=/target \
         -e "CFLAGS_${bin_target}=-fsanitize=address,fuzzer-no-link -g1 -fno-omit-frame-pointer" \

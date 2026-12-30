@@ -63,7 +63,7 @@ jobs:
       - run: tools/cargo fmt --check
       - run: tools/cargo clippy --locked --all-targets -- -D warnings
       - run: tools/cargo test --locked
-      # The published image is built without HE-AAC.
+      # The image is built without HE-AAC.
       - run: tools/cargo clippy --locked -p clinkstone --no-default-features -- -D warnings
       - run: tools/cargo test --locked -p media --no-default-features
   plugins:

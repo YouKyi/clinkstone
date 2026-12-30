@@ -191,4 +191,4 @@ The tools are built and tried locally. Putting them into service requires a remo
 | 23 | Startup in ten minutes, capacity test, Shoukaku examples | 17 | the three walkthroughs redone from scratch |
 | 15 | JARs without a Rust version | 7 | an unknown JAR plays its tracks, the rest does not touch the JVM |
 
-Some HE-AAC patents remain active in the United States until the end of 2027 (US 8,116,460 and US 7,933,415, according to `ruaac`). The published image is therefore built without this decoder, see [Published image and HE-AAC](operations.md#published-image-and-he-aac). Fedora does the same with `fdk-aac-free`.
+Some HE-AAC patents remain active in the United States until the end of 2027 (US 8,116,460 and US 7,933,415, according to `ruaac`). The image is therefore built without this decoder, see [Published image and HE-AAC](operations.md#published-image-and-he-aac). Fedora does the same with `fdk-aac-free`.

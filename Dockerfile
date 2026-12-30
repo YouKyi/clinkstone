@@ -47,8 +47,8 @@ FROM cross AS compile
 COPY --from=audit /src/ .
 COPY tools/image-licenses /tmp/
 ARG SOURCE_DATE_EPOCH=0
-# When empty, the server is built without HE-AAC: this is the case for the published image.
-ARG LVRS_FEATURES=he-aac
+# Set to "he-aac" to decode AAC+ radios in full. Patents remain active in the United States until the end of 2027.
+ARG LVRS_FEATURES=
 ENV CARGO_PROFILE_RELEASE_STRIP=symbols CARGO_PROFILE_RELEASE_PANIC=unwind
 # Sources extracted from an archive can be older than the Cargo cache.
 RUN --mount=type=cache,id=lvrs-registry,target=/usr/local/cargo/registry,sharing=locked \
