@@ -32,7 +32,6 @@
         "(?<depName>[\\w-]+/[\\w-]+) \\S+ (?<currentDigest>[a-f0-9]{40})"
       ],
       "packageNameTemplate": "https://github.com/{{{depName}}}",
-      "currentValueTemplate": "HEAD",
       "datasourceTemplate": "git-refs"
     },
     {
@@ -96,6 +95,13 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "The optional JVM loads plugins made for Lavalink 4.3.0: it keeps the Java version of its official image.",
+      "matchPackageNames": [
+        "eclipse-temurin"
+      ],
+      "allowedVersions": "/^17[.-]/"
+    },
     {
       "description": "The benches follow pinned references, already picked up by the expressions above.",
       "matchManagers": [
