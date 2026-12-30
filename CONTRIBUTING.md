@@ -33,9 +33,13 @@ tools/dev play clair de lune
 
 This starts your server with a fake Discord and a dashboard on <http://127.0.0.1:8088>, to listen, send commands, read the logs and compare with the real Lavalink. No Discord account is needed. After a change, run `tools/dev restart`. See [dev/README.md](dev/README.md).
 
+## Where your change goes
+
+Start a branch from `dev` and open the pull request against `dev`. Nobody pushes to `dev` or `main` directly. A pull request from `dev` to `main` then prepares each release, merged with a merge commit so that both branches keep the same history. Release candidates such as `1.1.0-rc.1` are published from `dev`.
+
 ## What GitHub checks
 
-A pull request only runs the checks for its files ([tools/changes](tools/changes)). Everything runs on `main`, every Monday and before a release. No check needs an account or a token, so everything works from a fork. The repository has no secrets, and CI rejects a workflow that would use one.
+A pull request only runs the checks for its files ([tools/changes](tools/changes)). Everything runs on `dev` and `main`, every Monday and before a release. No check needs an account or a token, so everything works from a fork. The repository has no secrets, and CI rejects a workflow that would use one.
 
 | Check | In a pull request | On your machine |
 |---|---|---|
