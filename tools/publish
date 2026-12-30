@@ -1,5 +1,5 @@
 #!/bin/sh
-# Published image: tools/publish prepare|push ghcr.io/name/project 1.2.3
+# Published image: tools/publish prepare|push ghcr.io/name/project 1.2.3 (or 1.2.3-rc.1)
 # "prepare" builds and checks each architecture without sending anything, and leaves the Linux archives in dist/.
 # "push" sends the image that the cache kept.
 set -eu
@@ -25,7 +25,10 @@ case "$1" in
     push)
         meta=$(mktemp)
         trap 'rm -f "$meta"' EXIT
-        build --platform linux/amd64,linux/arm64 --push --metadata-file "$meta" -t "$image:$version" -t "$image:${version%%.*}" -t "$image:latest" >&2
+        set -- -t "$image:$version"
+        # Nobody gets a release candidate without asking for it.
+        case "$version" in *-rc.*) ;; *) set -- "$@" -t "$image:${version%%.*}" -t "$image:latest" ;; esac
+        build --platform linux/amd64,linux/arm64 --push --metadata-file "$meta" "$@" >&2
         # Only output: the digest to attest.
         jq -er '."containerimage.digest"' "$meta" ;;
     *) exit 2 ;;
