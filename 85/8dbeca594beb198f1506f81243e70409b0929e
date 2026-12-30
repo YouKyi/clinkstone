@@ -1,0 +1,19 @@
+renovate.json
+  s_76d2e39b6cff27::t_200b8843ab5912 98-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "858dbeca594beb198f1506f81243e70409b0929e",
+  "prompts": {},
+  "sessions": {
+    "s_76d2e39b6cff27": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f6819099-b4b1-4a7b-a865-d62889bd615c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "AGASSEAU Alexandre <alexandre.agasseau@youkyi.fr>"
+    }
+  }
+}
