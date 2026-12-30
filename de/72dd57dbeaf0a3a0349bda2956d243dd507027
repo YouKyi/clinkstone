@@ -1,0 +1,29 @@
+crates/sources/src/http/mod.rs
+  s_52eb5ca02d55d1::t_631b2d62969b85 278-280
+crates/sources/src/youtube/api.rs
+  s_52eb5ca02d55d1::t_38739a6108f9eb 89-94,107,179,335-343
+crates/sources/src/youtube/mod.rs
+  s_52eb5ca02d55d1::t_d2562d838ef406 54-57,284,286,382-383,394-396
+crates/sources/src/youtube/playback.rs
+  s_52eb5ca02d55d1::t_1b7b3bc26e1cf7 78-81
+crates/sources/src/youtube/tests.rs
+  s_52eb5ca02d55d1::t_de99b8346d16f9 384-481
+docs/inventory/70-additions.md
+  s_52eb5ca02d55d1::t_f909db982c8575 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "de72dd57dbeaf0a3a0349bda2956d243dd507027",
+  "prompts": {},
+  "sessions": {
+    "s_52eb5ca02d55d1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7794cbcb-58b5-44c2-8c68-8634fc6ff6c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "AGASSEAU Alexandre <alexandre.agasseau@youkyi.fr>"
+    }
+  }
+}
