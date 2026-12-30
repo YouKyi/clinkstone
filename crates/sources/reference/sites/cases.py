@@ -1,4 +1,5 @@
 """Same identifiers for both implementations."""
+
 import json
 from pathlib import Path
 
@@ -34,29 +35,84 @@ cases = [
     ("yandex", "https://music.yandex.ru/album/1/track/1"),
     ("ym", "ymsearch:test"),
 ]
-cases.extend(("tw-"+name, "https://twitch.tv/"+name) for name in
-             ("offline", "unknown", "notitle", "404", "403", "html", "badjson", "missing"))
-cases.extend(("bc-"+name, "https://a.bandcamp.com/track/"+name) for name in
-             ("404", "410", "500", "redirect", "absent", "badjson", "noartist",
-              "noduration", "nolink", "notitle", "noart", "longart", "missing"))
-cases.extend(("album-"+name, "https://a.bandcamp.com/album/"+name) for name in
-             ("normal", "noartist", "broken", "empty", "404", "absent"))
-cases.extend(("vi-"+name, "https://vimeo.com/"+str(i)) for i, name in enumerate(
-             ("ok","noauthor","jwt","404","500","badjson","notitle","unknown","overflow"), 101))
-cases.extend(("ni-"+name, "https://www.nicovideo.jp/watch/sm"+str(i)) for i, name in enumerate(
-             ("ok","missing","deleted","403","404","time","xml","nested","empty"), 100))
+cases.extend(
+    ("tw-" + name, "https://twitch.tv/" + name)
+    for name in ("offline", "unknown", "notitle", "404", "403", "html", "badjson", "missing")
+)
+cases.extend(
+    ("bc-" + name, "https://a.bandcamp.com/track/" + name)
+    for name in (
+        "404",
+        "410",
+        "500",
+        "redirect",
+        "absent",
+        "badjson",
+        "noartist",
+        "noduration",
+        "nolink",
+        "notitle",
+        "noart",
+        "longart",
+        "missing",
+    )
+)
+cases.extend(
+    ("album-" + name, "https://a.bandcamp.com/album/" + name)
+    for name in ("normal", "noartist", "broken", "empty", "404", "absent")
+)
+cases.extend(
+    ("vi-" + name, "https://vimeo.com/" + str(i))
+    for i, name in enumerate(("ok", "noauthor", "jwt", "404", "500", "badjson", "notitle", "unknown", "overflow"), 101)
+)
+cases.extend(
+    ("ni-" + name, "https://www.nicovideo.jp/watch/sm" + str(i))
+    for i, name in enumerate(("ok", "missing", "deleted", "403", "404", "time", "xml", "nested", "empty"), 100)
+)
 Path("cases.json").write_text(json.dumps(cases))
 
-with open("play.tsv","w") as out:
+with open("play.tsv", "w") as out:
+
     def play(name, kind, id, ms=0):
-        print(name, kind, id, ms, sep="\t",file=out)
-    for name in ("full","cut","seek","bad","nofile","absent"):
-        play("bc-"+name, "bandcamp", "https://a.bandcamp.com/track/"+name, 1500 if name=="seek" else 0)
-    for i, name in enumerate(("full","cut","seek","jwt","api","config","none","hls","nomedia",
-                              "denied","absolute","noaudio","missing","badlist","badsegment"), 100):
-        play("vi-"+name, "vimeo", str(i), 1500 if name=="seek" else 0)
-    play("vi-old","vimeo","https://vimeo.com/123")
-    for name in ("full","seek","expires","noquality","notime","denied","badauth","404","badlist","badsegment","cut"):
-        play("tw-"+name,"twitch","https://twitch.tv/"+name, 1500 if name=="seek" else 0)
-    for i, name in enumerate(("full","cut","seek","fallback","api","page","nodata","session","nohtml"), 100):
-        play("ni-"+name, "niconico", "sm"+str(i), 1500 if name=="seek" else 0)
+        print(name, kind, id, ms, sep="\t", file=out)
+
+    for name in ("full", "cut", "seek", "bad", "nofile", "absent"):
+        play("bc-" + name, "bandcamp", "https://a.bandcamp.com/track/" + name, 1500 if name == "seek" else 0)
+    for i, name in enumerate(
+        (
+            "full",
+            "cut",
+            "seek",
+            "jwt",
+            "api",
+            "config",
+            "none",
+            "hls",
+            "nomedia",
+            "denied",
+            "absolute",
+            "noaudio",
+            "missing",
+            "badlist",
+            "badsegment",
+        ),
+        100,
+    ):
+        play("vi-" + name, "vimeo", str(i), 1500 if name == "seek" else 0)
+    play("vi-old", "vimeo", "https://vimeo.com/123")
+    for name in (
+        "full",
+        "seek",
+        "expires",
+        "noquality",
+        "notime",
+        "denied",
+        "badauth",
+        "404",
+        "badlist",
+        "badsegment",
+        "cut",
+    ):
+        play("tw-" + name, "twitch", "https://twitch.tv/" + name, 1500 if name == "seek" else 0)
+    for i, name in enumerate(("full", "cut", "seek", "fallback", "api", "page", "nodata", "session", "nohtml"), 100):
+        play("ni-" + name, "niconico", "sm" + str(i), 1500 if name == "seek" else 0)

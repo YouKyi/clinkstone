@@ -12,11 +12,11 @@ Three rules apply to all of them:
 
 Three optional fields complete `nextTrack` in a player `PATCH`. The settings come back in the player object and stay active until they are changed or the player is destroyed.
 
-| Field | Effect |
-|---|---|
-| `transition: {"duration": 6000, "curve": "equalPower"}` | Crossfade of 1 to 15,000 ms of heard audio. Zero turns it off for this player. `null` restores the server setting. |
-| `skipToNext: true` | Moves on as soon as the next track is ready. Accepts `nextTrack` in the same PATCH. Without a next track, error 400. The command disappears at the switch. From pause, hard cut and resume unless with `paused: true`. |
-| `pauseEffect: {"type": "fade", "duration": 300}` | Ramp down and up in 1 to 2,000 ms. `tape` also varies the speed. A reversal starts again from the heard level. `null` disables the effect. |
+| Field                                                   | Effect                                                                                                                                                                                                                 |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transition: {"duration": 6000, "curve": "equalPower"}` | Crossfade of 1 to 15,000 ms of heard audio. Zero turns it off for this player. `null` restores the server setting.                                                                                                     |
+| `skipToNext: true`                                      | Moves on as soon as the next track is ready. Accepts `nextTrack` in the same PATCH. Without a next track, error 400. The command disappears at the switch. From pause, hard cut and resume unless with `paused: true`. |
+| `pauseEffect: {"type": "fade", "duration": 300}`        | Ramp down and up in 1 to 2,000 ms. `tape` also varies the speed. A reversal starts again from the heard level. `null` disables the effect.                                                                             |
 
 The server leaves the crossfade off by default. To enable it, set `lavalink.server.transition.duration` and optionally `lavalink.server.transition.curve`. The accepted curves are `linear`, `equalPower` (default) and `smooth`.
 

@@ -26,21 +26,21 @@ Here is the wiring for an already connected player. `tracks` contains
 tracks resolved by `node.rest.resolve`. The bot provides `onError`.
 
 ```js
-const resume = require("./resume.cjs")
-const queue = require("./restart.cjs")
-const list = queue(player, tracks, onError)
-await list.ready(false)
+const resume = require("./resume.cjs");
+const queue = require("./restart.cjs");
+const list = queue(player, tracks, onError);
+await list.ready(false);
 async function ready(name, resumed) {
-    if (name !== player.node.name) return
-    if (!await resume.reconcile(manager, name, resumed)) await list.ready(false)
+  if (name !== player.node.name) return;
+  if (!(await resume.reconcile(manager, name, resumed))) await list.ready(false);
 }
-const onReady = (name, resumed) => ready(name, resumed).catch(onError)
-manager.on("ready", onReady)
+const onReady = (name, resumed) => ready(name, resumed).catch(onError);
+manager.on("ready", onReady);
 
 async function stop() {
-    manager.off("ready", onReady)
-    await list.stop()
-    await manager.leaveVoiceChannel(player.guildId)
+  manager.off("ready", onReady);
+  await list.stop();
+  await manager.leaveVoiceChannel(player.guildId);
 }
 ```
 

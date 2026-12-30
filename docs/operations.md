@@ -280,11 +280,11 @@ lavalink:
     - dependency: "com.github.topi314.lavasrc:lavasrc-plugin:4.8.3"
 plugins:
   lavasrc:
-    sources: {spotify: true, deezer: true}
+    sources: { spotify: true, deezer: true }
     spotify:
       clientId: "${SPOTIFY_CLIENT_ID}"
       clientSecret: "${SPOTIFY_CLIENT_SECRET}"
-    providers: ['ytsearch:"%ISRC%"', 'ytsearch:%QUERY%', 'scsearch:%QUERY%']
+    providers: ['ytsearch:"%ISRC%"', "ytsearch:%QUERY%", "scsearch:%QUERY%"]
 ```
 
 Pass the variables to the container, password included. Direct variables such as `PLUGINS_LAVASRC_SPOTIFY_CLIENTSECRET` and `PLUGINS_LAVASRC_SOURCES_DEEZER` are also accepted. Check `plugins` and `sourceManagers` in `GET /v4/info`, then try `spsearch:` and `dzsearch:` via `/v4/loadtracks`.
@@ -348,7 +348,7 @@ Check that `audius` is present in `/v4/info`. Use `ausearch:text` or the public 
 Request `GET /v4/sessions/{s}/players/{g}?diagnostic=true` with the usual authorization. Only this GET adds the object below. The rest of the response contains the usual voice credentials. Extract only `.diagnostic` before any sharing.
 
 ```json
-{"voice":{"stage":"ready","ageMs":1540},"audio":"ready","sent":{"packets":62,"lastMs":14}}
+{ "voice": { "stage": "ready", "ageMs": 1540 }, "audio": "ready", "sent": { "packets": 62, "lastMs": 14 } }
 ```
 
 - `voice.stage` indicates the last step reached. `none` precedes the connection, `gateway` indicates that the voice WebSocket link succeeded, `udp` that UDP discovery succeeded, `dave` that the transport is waiting for a key, which is normal when the bot is alone in the voice channel, and `ready` that the transport can send. `ageMs` measures the time since this step, or is `null` before the first step. Also check `state.connected` to know whether the gateway is still connected.
@@ -440,15 +440,15 @@ Without a site, the check reads the configuration, lists the active sources and 
 With sites, the check disables OAuth and the YouTube attestation token. It loads a track, opens it, then decodes ten seconds. For an [installed module](#install-audiomack), it passes the identifier only to the named module and takes its first track. No listening port, no audio recorded. Total duration under one minute. One JSON line per site on stdout.
 
 ```json
-{"site":"youtube","stage":"open","profile":"ANDROID_VR,IOS","reason":"denied","code":1}
+{ "site": "youtube", "stage": "open", "profile": "ANDROID_VR,IOS", "reason": "denied", "code": 1 }
 ```
 
-| Code | Meaning | `reason` |
-|---|---|---|
-| 0 | Ten seconds decoded | `null` |
-| 1 | Response not understood, failing service, truncated audio or rejection after loading | `changed`, `unavailable`, `denied` at `open` or `play` |
-| 2 | Missing track, rejection at search or load, rate limiting or network | `missing`, `denied` at `search` or `load`, `limited`, `network` |
-| 2 | Inactive configuration or source | `null`, stage `config` |
+| Code | Meaning                                                                              | `reason`                                                        |
+| ---- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| 0    | Ten seconds decoded                                                                  | `null`                                                          |
+| 1    | Response not understood, failing service, truncated audio or rejection after loading | `changed`, `unavailable`, `denied` at `open` or `play`          |
+| 2    | Missing track, rejection at search or load, rate limiting or network                 | `missing`, `denied` at `search` or `load`, `limited`, `network` |
+| 2    | Inactive configuration or source                                                     | `null`, stage `config`                                          |
 
 Code 1 takes precedence over 2. `profile` gives the winning profile, the failing profiles or `null` when none answered. An address rejected elsewhere predicts nothing for the bot's address.
 

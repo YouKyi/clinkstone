@@ -9,15 +9,15 @@ tools/dev tone    # one minute of test notes, without Internet
 
 Open <http://127.0.0.1:8088> and press **Listen**: you hear what the server sends to the voice channel.
 
-| Command | Effect |
-|---|---|
-| `tools/dev restart` | rebuilds your sources and restarts the server only |
+| Command                      | Effect                                                                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tools/dev restart`          | rebuilds your sources and restarts the server only                                                                                                      |
 | `tools/dev plugin audiomack` | builds one [native plugin](../docs/native-plugins.md), checks it and loads it alone in the server. Add a link or a search to try it before it is loaded |
-| `tools/dev up --lavalink` | adds the real Lavalink 4.3.0, driven and measured next to yours |
-| `tools/dev up --discord` | uses a real test bot instead of the fake Discord |
-| `tools/dev follow` | follows the raw logs |
-| `tools/dev test` | checks the code of the dashboard |
-| `tools/dev down` | removes the containers, the logs and the certificates |
+| `tools/dev up --lavalink`    | adds the real Lavalink 4.3.0, driven and measured next to yours                                                                                         |
+| `tools/dev up --discord`     | uses a real test bot instead of the fake Discord                                                                                                        |
+| `tools/dev follow`           | follows the raw logs                                                                                                                                    |
+| `tools/dev test`             | checks the code of the dashboard                                                                                                                        |
+| `tools/dev down`             | removes the containers, the logs and the certificates                                                                                                   |
 
 ## Drive it
 
@@ -38,12 +38,12 @@ tools/dev compare '{player}'      # what differs between the two answers
 
 ## Read it
 
-| View | Content |
-|---|---|
+| View     | Content                                                                                 |
+| -------- | --------------------------------------------------------------------------------------- |
 | Overview | player, events, packets per second, worst gap between two packets, processor and memory |
-| API | any request, and the differences with the real Lavalink |
-| Logs | both servers, filtered by level, server and text |
-| Metrics | everything the servers give to Prometheus |
+| API      | any request, and the differences with the real Lavalink                                 |
+| Logs     | both servers, filtered by level, server and text                                        |
+| Metrics  | everything the servers give to Prometheus                                               |
 
 - 50 packets per second is perfect sound: one packet carries 20 ms.
 - The gap is measured on arrival. A witness that only sleeps shows the pauses of your computer: when it jumps with the server, the computer was busy and the server is not at fault.

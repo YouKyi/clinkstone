@@ -1,6 +1,13 @@
 // Minimal Discord bot: it joins the voice channel you are in and hands the voice session to Lavalink.
-const FATAL = { 4004: "Discord refuses this token", 4010: "invalid shard", 4011: "this bot is on too many servers", 4013: "invalid intents", 4014: "intents not allowed" }
-const GUILDS = 1, VOICE_STATES = 1 << 7
+const FATAL = {
+    4004: "Discord refuses this token",
+    4010: "invalid shard",
+    4011: "this bot is on too many servers",
+    4013: "invalid intents",
+    4014: "intents not allowed"
+}
+const GUILDS = 1,
+    VOICE_STATES = 1 << 7
 
 export class Discord {
     /** `onVoice({ guild, channelId, sessionId, token, endpoint })` is called for each new voice session. */
@@ -9,14 +16,19 @@ export class Discord {
         this.connect()
     }
     connect() {
-        const ws = this.ws = new WebSocket("wss://gateway.discord.gg/?v=10&encoding=json")
-        let seq = null, beat
+        const ws = (this.ws = new WebSocket("wss://gateway.discord.gg/?v=10&encoding=json"))
+        let seq = null,
+            beat
         ws.onmessage = ({ data }) => {
             const { op, d, s, t } = JSON.parse(data)
             if (s !== null) seq = s
             if (op === 10) {
                 beat = setInterval(() => this.send(1, seq), d.heartbeat_interval)
-                this.send(2, { token: this.token, intents: GUILDS | VOICE_STATES, properties: { os: "linux", browser: "clinkstone-dev", device: "clinkstone-dev" } })
+                this.send(2, {
+                    token: this.token,
+                    intents: GUILDS | VOICE_STATES,
+                    properties: { os: "linux", browser: "clinkstone-dev", device: "clinkstone-dev" }
+                })
             } else if (op === 1) this.send(1, seq)
             else if (op === 7 || op === 9) ws.close()
             else if (op === 0) this.event(t, d)
@@ -44,14 +56,21 @@ export class Discord {
             this.onUser(this.user)
             this.say(`Discord: connected as ${d.user.username}. Enter a voice channel, the bot follows you.`)
         } else if (type === "GUILD_CREATE" && !d.unavailable) {
-            const bots = new Set(d.members.filter(m => m.user.bot).map(m => m.user.id))
-            this.guilds.set(d.id, new Map(d.voice_states.filter(v => !bots.has(v.user_id)).map(v => [v.user_id, v.channel_id])))
+            const bots = new Set(d.members.filter((m) => m.user.bot).map((m) => m.user.id))
+            this.guilds.set(
+                d.id,
+                new Map(d.voice_states.filter((v) => !bots.has(v.user_id)).map((v) => [v.user_id, v.channel_id]))
+            )
             this.follow()
         } else if (type === "VOICE_STATE_UPDATE") {
-            if (d.user_id === this.user) { this.voice = { guild: d.guild_id, channelId: d.channel_id, sessionId: d.session_id }; return this.give() }
+            if (d.user_id === this.user) {
+                this.voice = { guild: d.guild_id, channelId: d.channel_id, sessionId: d.session_id }
+                return this.give()
+            }
             if (d.member?.user.bot) return
             const people = this.guilds.get(d.guild_id)
-            if (d.channel_id) people?.set(d.user_id, d.channel_id); else people?.delete(d.user_id)
+            if (d.channel_id) people?.set(d.user_id, d.channel_id)
+            else people?.delete(d.user_id)
             this.follow()
         } else if (type === "VOICE_SERVER_UPDATE" && d.endpoint) {
             this.server = { token: d.token, endpoint: d.endpoint }
@@ -60,7 +79,8 @@ export class Discord {
     }
     follow() {
         // Joining the wrong community would play your tests to strangers.
-        if (this.count > 1) return this.say("Discord: this bot is on several servers. Use a test bot that is only on yours.")
+        if (this.count > 1)
+            return this.say("Discord: this bot is on several servers. Use a test bot that is only on yours.")
         for (const [guild, people] of this.guilds) {
             const [channel] = people.values()
             if (!channel || channel === this.channel) continue
@@ -74,7 +94,10 @@ export class Discord {
         if (!guild) return
         this.voice = this.server = null
         this.send(4, { guild_id: guild, channel_id: null, self_mute: false, self_deaf: true })
-        setTimeout(() => { this.channel = null; this.follow() }, 1000)
+        setTimeout(() => {
+            this.channel = null
+            this.follow()
+        }, 1000)
     }
     give() {
         if (this.voice?.channelId && this.server) this.onVoice({ ...this.voice, ...this.server })

@@ -10,15 +10,15 @@ Clinkstone is a volcanic rock that rings when you strike it. Independent project
 
 Same machine, same load, one CPU core and 768 MiB per server, against the official Lavalink 4.3.0 image.
 
-| | Lavalink 4.3.0 | Clinkstone |
-|---|---:|---:|
-| Startup | 17 to 18 s | 0.35 to 0.39 s |
-| Idle memory | 237 MiB | 2 MiB |
-| 25 Opus voices | 16.9% CPU, 274 MiB | 4.6% CPU, 33 MiB |
-| 25 AAC voices | 73.6% CPU, 303 MiB | 32.1% CPU, 39 MiB |
+|                          |            Lavalink 4.3.0 |              Clinkstone |
+| ------------------------ | ------------------------: | ----------------------: |
+| Startup                  |                17 to 18 s |          0.35 to 0.39 s |
+| Idle memory              |                   237 MiB |                   2 MiB |
+| 25 Opus voices           |        16.9% CPU, 274 MiB |        4.6% CPU, 33 MiB |
+| 25 AAC voices            |        73.6% CPU, 303 MiB |       32.1% CPU, 39 MiB |
 | 25 voices, three filters | 86.1% CPU, frames missing | 47.9% CPU, none missing |
-| 300 Opus voices | 94.1% CPU, frames missing | 47.0% CPU, none missing |
-| Seek | 440 ms | 40 ms |
+| 300 Opus voices          | 94.1% CPU, frames missing | 47.0% CPU, none missing |
+| Seek                     |                    440 ms |                   40 ms |
 
 Medians on a shared server, simulated Discord, three runs for Lavalink and two for Clinkstone. [Method, raw data and limits](docs/measurements/final.md).
 

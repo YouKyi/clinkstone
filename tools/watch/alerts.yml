@@ -12,7 +12,7 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: 'Frequent failures on {{ $labels.source }} ({{ $labels.stage }})'
+          summary: "Frequent failures on {{ $labels.source }} ({{ $labels.stage }})"
       - alert: LavalinkSourceOutage
         expr: |
           (
@@ -24,4 +24,4 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: 'Source almost unavailable on {{ $labels.source }} ({{ $labels.stage }})'
+          summary: "Source almost unavailable on {{ $labels.source }} ({{ $labels.stage }})"

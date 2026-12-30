@@ -6,57 +6,57 @@ On December 29, 2026, on an x86-64 server shared with other services (Xeon Gold 
 
 **Three runs for Java, two for Rust.** The third Rust run did not start, for lack of quiet during warm-up. Median, range in brackets. The deficit counts the 20 ms frames missing at each run, out of 50 per second per voice. No packet lost. The only silences, 185 frames in AAC at the third Java run.
 
-| Case | Java CPU % | Java MiB | Java deficit | Rust CPU % | Rust MiB | Rust deficit |
-|---|---:|---:|---:|---:|---:|---:|
-| Idle | 0.16 [0.13–2.33] | 236.8 | – | 0.00 [0.00–0.01] | 2.1 | – |
-| 1 Opus voice | 2.72 [2.33–3.37] | 255.9 | 0/0/0 | 0.80 [0.79–0.82] | 3.3 | 0/0 |
-| 25 Opus voices | 16.88 [14.06–16.99] | 274.2 | 0/0/0 | 4.63 [4.55–4.70] | 32.6 | 0/0 |
-| 25 Opus voices and 20 loads/s | 23.22 [23.03–35.63] | 329.8 | 0/0/0 | 7.06 [6.90–7.21] | 32.6 | 0/0 |
-| 25 voices with volume | 58.11 [56.31–86.84] | 294.4 | 0/2917/0 | 37.09 [36.76–37.43] | 35.4 | 0/0 |
-| 25 MP3 voices | 54.32 [51.69–54.42] | 296.4 | 0/0/0 | 35.07 [34.61–35.53] | 37.3 | 0/0 |
-| 25 AAC voices | 73.57 [68.75–78.67] | 303.1 | 0/0/225 | 32.14 [31.49–32.80] | 38.7 | 0/0 |
-| 25 voices, three filters | 86.07 [82.44–87.55] | 325.1 | 125/375/352 | 47.89 [47.34–48.45] | 35.2 | 0/0 |
-| 100 Opus voices | 44.26 [38.37–45.81] | 387.3 | 0/0/0 | 16.17 [15.94–16.41] | 130.7 | 0/0 |
-| 300 Opus voices | 94.06 [93.77–95.63] | 556.1 | 12074/8651/11598 | 47.02 [46.37–47.66] | 393.5 | 0/0 |
+| Case                          |          Java CPU % | Java MiB |     Java deficit |          Rust CPU % | Rust MiB | Rust deficit |
+| ----------------------------- | ------------------: | -------: | ---------------: | ------------------: | -------: | -----------: |
+| Idle                          |    0.16 [0.13–2.33] |    236.8 |                – |    0.00 [0.00–0.01] |      2.1 |            – |
+| 1 Opus voice                  |    2.72 [2.33–3.37] |    255.9 |            0/0/0 |    0.80 [0.79–0.82] |      3.3 |          0/0 |
+| 25 Opus voices                | 16.88 [14.06–16.99] |    274.2 |            0/0/0 |    4.63 [4.55–4.70] |     32.6 |          0/0 |
+| 25 Opus voices and 20 loads/s | 23.22 [23.03–35.63] |    329.8 |            0/0/0 |    7.06 [6.90–7.21] |     32.6 |          0/0 |
+| 25 voices with volume         | 58.11 [56.31–86.84] |    294.4 |         0/2917/0 | 37.09 [36.76–37.43] |     35.4 |          0/0 |
+| 25 MP3 voices                 | 54.32 [51.69–54.42] |    296.4 |            0/0/0 | 35.07 [34.61–35.53] |     37.3 |          0/0 |
+| 25 AAC voices                 | 73.57 [68.75–78.67] |    303.1 |          0/0/225 | 32.14 [31.49–32.80] |     38.7 |          0/0 |
+| 25 voices, three filters      | 86.07 [82.44–87.55] |    325.1 |      125/375/352 | 47.89 [47.34–48.45] |     35.2 |          0/0 |
+| 100 Opus voices               | 44.26 [38.37–45.81] |    387.3 |            0/0/0 | 16.17 [15.94–16.41] |    130.7 |          0/0 |
+| 300 Opus voices               | 94.06 [93.77–95.63] |    556.1 | 12074/8651/11598 | 47.02 [46.37–47.66] |    393.5 |          0/0 |
 
 At idle, all trials are kept (13 for Java, 9 for Rust), because an idle core almost always exceeds the noise threshold. CPU comes from the server's control group, without foreign activity.
 
-| Delay (median, ms) | Java | Rust |
-|---|---:|---:|
-| First sound | 43.6 | 34.3 |
-| First sound in WAV | 60.4 | 25.6 |
+| Delay (median, ms)     |  Java | Rust |
+| ---------------------- | ----: | ---: |
+| First sound            |  43.6 | 34.3 |
+| First sound in WAV     |  60.4 | 25.6 |
 | Chaining by the client | 120.0 | 20.1 |
-| Seek in the track | 439.8 | 39.9 |
-| Resume after pause | 8.1 | 1.5 |
+| Seek in the track      | 439.8 | 39.9 |
+| Resume after pause     |   8.1 |  1.5 |
 
 | API (calls per second, median) | Java | Rust |
-|---|---:|---:|
-| Decoding, new connections | 244 | 1889 |
-| Decoding, kept connections | 734 | 3014 |
-| Loading, new connections | 268 | 677 |
-| Loading, kept connections | 516 | 716 |
-| Volume, new connections | 1598 | 2373 |
-| Volume, kept connections | 2954 | 4348 |
+| ------------------------------ | ---: | ---: |
+| Decoding, new connections      |  244 | 1889 |
+| Decoding, kept connections     |  734 | 3014 |
+| Loading, new connections       |  268 |  677 |
+| Loading, kept connections      |  516 |  716 |
+| Volume, new connections        | 1598 | 2373 |
+| Volume, kept connections       | 2954 | 4348 |
 
 Startup, container creation excluded: 17.8, 17.4, 17.1 s for Java, 0.35, 0.35, 0.39 s for Rust.
 
 ## Number of MP3 voices on one core
 
 | Run | MP3 voices | Java CPU % | Java deficit | Rust CPU % | Rust deficit |
-|---|---:|---:|---:|---:|---:|
-| 1 | 10 | 23.42 | 0 | – | – |
-| 1 | 15 | 37.07 | 0 | – | – |
-| 1 | 20 | 42.56 | 0 | – | – |
-| 1 | 25 | 49.82 | 27 | 33.94 | 0 |
-| 1 | 40 | – | – | 53.50 | 0 |
-| 1 | 55 | – | – | 73.69 | 0 |
-| 1 | 60 | – | – | 78.85 | 0 |
-| 1 | 65 | – | – | 96.53 | 3610 |
-| 1 | 70 | – | – | 92.43 | 86 |
-| 2 | 25 | – | – | 33.49 | 0 |
-| 2 | 40 | – | – | 54.03 | 0 |
-| 2 | 55 | – | – | 73.15 | 0 |
-| 2 | 70 | – | – | 91.69 | 0 |
+| --- | ---------: | ---------: | -----------: | ---------: | -----------: |
+| 1   |         10 |      23.42 |            0 |          – |            – |
+| 1   |         15 |      37.07 |            0 |          – |            – |
+| 1   |         20 |      42.56 |            0 |          – |            – |
+| 1   |         25 |      49.82 |           27 |      33.94 |            0 |
+| 1   |         40 |          – |            – |      53.50 |            0 |
+| 1   |         55 |          – |            – |      73.69 |            0 |
+| 1   |         60 |          – |            – |      78.85 |            0 |
+| 1   |         65 |          – |            – |      96.53 |         3610 |
+| 1   |         70 |          – |            – |      92.43 |           86 |
+| 2   |         25 |          – |            – |      33.49 |            0 |
+| 2   |         40 |          – |            – |      54.03 |            0 |
+| 2   |         55 |          – |            – |      73.15 |            0 |
+| 2   |         70 |          – |            – |      91.69 |            0 |
 
 Rust holds 60 voices at the first run and 70 at the second. Java loses 27 frames from 25 voices at the first run, with no loss at 20. In the previous series, it held 25 voices three times out of three. The second run stopped before Java, when the safeguard detected a processor wait of 33% in the other services.
 

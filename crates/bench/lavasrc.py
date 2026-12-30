@@ -1,4 +1,5 @@
 """Lavalink 4.3.0 and the Rust server share the same isolated TLS sites."""
+
 import base64
 from http.client import HTTPConnection
 import json
@@ -19,7 +20,7 @@ def prepare():
     runpy.run_path("/src/lavasrc/cases.py")
     cfg = json.loads(Path("config.json").read_text())
     cfg["sources"]["ytdlp"] = False
-    cfg["providers"] = ['ytsearch:"%ISRC%"', 'scsearch:%QUERY%']
+    cfg["providers"] = ['ytsearch:"%ISRC%"', "scsearch:%QUERY%"]
     cfg["deezer"]["masterDecryptionKey"] = "unused-fixture-key"
     cfg["jiosaavn"]["decryption"]["secretKey"] = "unused-fixture-key"
     settings = {
@@ -28,14 +29,34 @@ def prepare():
         "plugins": {"lavasrc": cfg, "youtube": {"clients": ["WEB", "ANDROID_VR"]}},
     }
     Path("application.yml").write_text(json.dumps(settings))
-    subprocess.run(["ffmpeg", "-v", "error", "-stream_loop", "2", "-i", "tone.wav", "-t", "8",
-                    "-c:a", "libopus", "-b:a", "128k", "-frame_duration", "20", "tone.webm"],
-                   check=True, timeout=15)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-stream_loop",
+            "2",
+            "-i",
+            "tone.wav",
+            "-t",
+            "8",
+            "-c:a",
+            "libopus",
+            "-b:a",
+            "128k",
+            "-frame_duration",
+            "20",
+            "tone.webm",
+        ],
+        check=True,
+        timeout=15,
+    )
 
 
 def youtube():
     sys.path.insert(0, "/src/youtube")
     import fake
+
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain("site.crt", "site.key")
     with fake.ThreadingHTTPServer(("0.0.0.0", 443), fake.Handler) as server:
@@ -69,7 +90,7 @@ def request(host, path, status=200, method="GET", body=None, auth=True, mime="ap
         elif isinstance(value, dict) and value.get("loadType") == "error":
             error = value["data"]
             if host == "rust" and "reason" in error:
-                assert error.pop("reason") in ("missing","denied","limited","network","unavailable","changed")
+                assert error.pop("reason") in ("missing", "denied", "limited", "network", "unavailable", "changed")
             trace = error.pop("causeStackTrace")
             error["causes"] = [s for s in trace.splitlines() if s.startswith("Caused by: ")]
         return value
@@ -90,7 +111,7 @@ def ready():
                 request(host, "/v4/info")
                 break
             except OSError:
-                time.sleep(.5)
+                time.sleep(0.5)
         else:
             raise TimeoutError(host)
     info = both("/v4/info")
@@ -145,13 +166,25 @@ def compare():
     both(CONFIG, 401, "PATCH", {}, auth=None)
     both(CONFIG, 403, "PATCH", {}, auth=False)
     both(CONFIG, 415, "PATCH", {}, mime="text/plain")
-    for body in ("{", "null", [], {"spotify": {"clientId": 1}}, {"deezer": {"formats": ["invalid"]}},
-                 {"ytdlp": {"searchLimit": 2147483648}}):
+    for body in (
+        "{",
+        "null",
+        [],
+        {"spotify": {"clientId": 1}},
+        {"deezer": {"formats": ["invalid"]}},
+        {"ytdlp": {"searchLimit": 2147483648}},
+    ):
         both(CONFIG, 400, "PATCH", body)
-    for body in ({"deezer": {"formats": []}}, {"deezer": {"arl": ""}}, {"vkMusic": {"userToken": ""}},
-                 {"appleMusic": {"mediaAPIToken": "private-fixture-token"}}):
+    for body in (
+        {"deezer": {"formats": []}},
+        {"deezer": {"arl": ""}},
+        {"vkMusic": {"userToken": ""}},
+        {"appleMusic": {"mediaAPIToken": "private-fixture-token"}},
+    ):
         both(CONFIG, 500, "PATCH", body)
-    both(CONFIG, 200, "PATCH", {"deezer": {"arl": "private-fixture-arl"}, "spotify": {"spDc": "private-fixture-cookie"}})
+    both(
+        CONFIG, 200, "PATCH", {"deezer": {"arl": "private-fixture-arl"}, "spotify": {"spDc": "private-fixture-cookie"}}
+    )
     both(CONFIG, 200, "PATCH", '{"ignored":"' + ("x" * 65536) + '"}')
     both(CONFIG, 200, "PATCH", json.loads(Path("patch.json").read_text()))
     for case in ("patch-vk", "patch-sp"):
@@ -195,7 +228,7 @@ def pages():
                 assert 0 < len(token) <= 4096
                 args["page"] = token
                 if i == 0 and size == 1:
-                    for bad in [token[:-1], ("A" if token[0] != "A" else "B") + token[1:], "A"*4097]:
+                    for bad in [token[:-1], ("A" if token[0] != "A" else "B") + token[1:], "A" * 4097]:
                         assert "page" in load(identifier, 400, pageSize=size, page=bad)["message"]
                     assert "page" in load("other", 400, **args)["message"]
                     if name == "yt-list":
@@ -205,7 +238,7 @@ def pages():
             else:
                 raise AssertionError("Too many pages")
             assert tracks == ref["tracks"], (name, size, len(tracks), len(ref["tracks"]))
-            print("PAGES", name, "size", size, "pages", i+1, "titles", len(tracks))
+            print("PAGES", name, "size", size, "pages", i + 1, "titles", len(tracks))
     for size in ("", "None", 0, 501):
         assert "pageSize" in load("x", 400, pageSize=size)["message"]
 
@@ -216,24 +249,30 @@ def measure(mode):
             request("rust", "/v4/info")
             break
         except OSError:
-            time.sleep(.25)
+            time.sleep(0.25)
     inputs = ["https://soundcloud.com/a/sets/large"]
     if mode in ("before", "after"):
-        inputs = ["https://www.youtube.com/watch?v=0123456789B&list=PLpages",
-                  "https://soundcloud.com/a/sets/pages",
-                  "https://open.spotify.com/user/abc/playlist/1",
-                  "ytsearch:demo", "https://soundcloud.com/a/song"]
+        inputs = [
+            "https://www.youtube.com/watch?v=0123456789B&list=PLpages",
+            "https://soundcloud.com/a/sets/pages",
+            "https://open.spotify.com/user/abc/playlist/1",
+            "ytsearch:demo",
+            "https://soundcloud.com/a/song",
+        ]
     for i, identifier in enumerate(inputs):
         query = {"identifier": identifier}
         if mode == "page":
             query["pageSize"] = 100
         conn = HTTPConnection("rust", 2333, timeout=32)
         start = time.monotonic()
-        conn.request("GET", "/v4/loadtracks?" + urlencode(query),
-                     headers={"Authorization": os.environ["LAVALINK_SERVER_PASSWORD"]})
+        conn.request(
+            "GET",
+            "/v4/loadtracks?" + urlencode(query),
+            headers={"Authorization": os.environ["LAVALINK_SERVER_PASSWORD"]},
+        )
         res = conn.getresponse()
         data = res.read((12 << 20) + 1)
-        elapsed = (time.monotonic()-start)*1000
+        elapsed = (time.monotonic() - start) * 1000
         conn.close()
         assert res.status == 200 and len(data) <= 12 << 20
         item = json.loads(data)
@@ -267,7 +306,7 @@ if mode == "lava":
     runpy.run_path("/src/lavasrc/site.py")
 elif mode == "pages":
     pages()
-elif mode in ("before","after","page","full"):
+elif mode in ("before", "after", "page", "full"):
     measure(mode)
 elif mode == "logs":
     data = sys.stdin.buffer.read((4 << 20) + 1)

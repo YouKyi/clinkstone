@@ -26,14 +26,14 @@ A small plugin of ours, **the bridge**, is loaded in the host. It gives the Rust
 
 A host plugin sees no difference: these are real sessions and real players. But only the tracks that need it go through there.
 
-| Extension point | Goes through |
-|---|---|
-| Audio source (`AudioPlayerManagerConfiguration`) | loading and playback relayed to the host |
-| HTTP routes (`@RestController`) | HTTP relay, after authentication by Rust |
-| WebSocket messages (`ISocketContext.sendMessage`) | relayed to the client as is |
-| `pluginInfo` (`AudioPluginInfoModifier`) | already in the host's responses |
-| Filters (`AudioFilterExtension`) | the track goes through the host if its source is active there |
-| Player listening (`PluginEventHandler`) | tracks played by the host, or all compatible sources with `allPlayers` |
+| Extension point                                   | Goes through                                                           |
+| ------------------------------------------------- | ---------------------------------------------------------------------- |
+| Audio source (`AudioPlayerManagerConfiguration`)  | loading and playback relayed to the host                               |
+| HTTP routes (`@RestController`)                   | HTTP relay, after authentication by Rust                               |
+| WebSocket messages (`ISocketContext.sendMessage`) | relayed to the client as is                                            |
+| `pluginInfo` (`AudioPluginInfoModifier`)          | already in the host's responses                                        |
+| Filters (`AudioFilterExtension`)                  | the track goes through the host if its source is active there          |
+| Player listening (`PluginEventHandler`)           | tracks played by the host, or all compatible sources with `allPlayers` |
 
 The full list, row by row, is in `inventory/80-plugins.md`.
 
@@ -51,11 +51,11 @@ The host stays a real Lavalink: the plugins need Spring and lavaplayer, a reduce
 
 Decided on December 27, 2026: Java stays an option, only for the plugins we do not know how to run.
 
-| | `-java` image | Separate host |
-|---|---|---|
-| Action | take the `-java` image, put the JAR in `plugins/` | one more service in Compose, `pluginHost.url` |
-| Who launches Java | our server, for an unknown JAR or a known JAR with active fallback | Compose |
-| For whom | the common case: nothing else to configure | maximum isolation, or host on another machine |
+|                   | `-java` image                                                      | Separate host                                 |
+| ----------------- | ------------------------------------------------------------------ | --------------------------------------------- |
+| Action            | take the `-java` image, put the JAR in `plugins/`                  | one more service in Compose, `pluginHost.url` |
+| Who launches Java | our server, for an unknown JAR or a known JAR with active fallback | Compose                                       |
+| For whom          | the common case: nothing else to configure                         | maximum isolation, or host on another machine |
 
 The ordinary image contains no Java and does not change: small, `scratch`, Landlock. The `-java` image adds the Java runtime, the host and the bridge. The same protocol serves in both cases: launching the host amounts to starting a process, then setting `pluginHost.url` on the loopback.
 
@@ -73,14 +73,14 @@ When the server launches the host itself:
 lavalink:
   server:
     pluginHost:
-      url: "http://lavalink-plugins:2333"  # missing = local detection in the Java variant
-      password: "…"                        # host password, different from the clients' one
+      url: "http://lavalink-plugins:2333" # missing = local detection in the Java variant
+      password: "…" # host password, different from the clients' one
       startupTimeoutMs: 120000
-      allPlayers: false                    # true = all sources available on the host
+      allPlayers: false # true = all sources available on the host
       enabled: true
-      logs: false                          # raw JAR output, potentially sensitive
-      heapMiB: 192                         # Java variant host only
-      fallback: false                      # if Rust fails on a shared source
+      logs: false # raw JAR output, potentially sensitive
+      heapMiB: 192 # Java variant host only
+      fallback: false # if Rust fails on a shared source
 ```
 
 The equivalent variables are `LAVALINK_SERVER_PLUGINHOST_URL`, `LAVALINK_SERVER_PLUGINHOST_PASSWORD`, `LAVALINK_SERVER_PLUGINHOST_STARTUPTIMEOUTMS` and `LAVALINK_SERVER_PLUGINHOST_ALLPLAYERS`. The address must be an HTTP origin without credentials, path, query or fragment. Reserve this network for the server and its host. The accepted startup timeout ranges from 1 to 600,000 ms.
@@ -101,14 +101,14 @@ It is its only address. The protocol version is in the path.
 
 The host password is checked during the handshake, in constant time: missing or wrong → 401. A single connection serves all players. Integers are big-endian.
 
-| Direction | Byte | Message | Fields | Meaning of the message |
-|---|---|---|---|---|
-| Rust → host | `0x01` | OPEN | channel `u32`, server `u64`, session (ASCII, the rest) | opens a channel to a player. No response, except GONE |
-| Rust → host | `0x02` | PULL | channel `u32`, count `u8` (1 to 255) | requests frames |
-| Rust → host | `0x03` | CLOSE | channel `u32` | closes the channel |
-| host → Rust | `0x81` | FRAME | channel `u32`, Opus frame (the rest) | one 20 ms frame |
-| host → Rust | `0x82` | EMPTY | channel `u32` | nothing to provide for now |
-| host → Rust | `0x83` | GONE | channel `u32` | unknown or destroyed session or player |
+| Direction   | Byte   | Message | Fields                                                 | Meaning of the message                                |
+| ----------- | ------ | ------- | ------------------------------------------------------ | ----------------------------------------------------- |
+| Rust → host | `0x01` | OPEN    | channel `u32`, server `u64`, session (ASCII, the rest) | opens a channel to a player. No response, except GONE |
+| Rust → host | `0x02` | PULL    | channel `u32`, count `u8` (1 to 255)                   | requests frames                                       |
+| Rust → host | `0x03` | CLOSE   | channel `u32`                                          | closes the channel                                    |
+| host → Rust | `0x81` | FRAME   | channel `u32`, Opus frame (the rest)                   | one 20 ms frame                                       |
+| host → Rust | `0x82` | EMPTY   | channel `u32`                                          | nothing to provide for now                            |
+| host → Rust | `0x83` | GONE    | channel `u32`                                          | unknown or destroyed session or player                |
 
 Rules:
 
@@ -124,13 +124,13 @@ Rules:
 
 ### Who plays a track
 
-| Case | Played by |
-|---|---|
-| Source written in Rust | Rust |
-| Source only the host knows (`sourceManagers` of its `/v4/info`) | the host |
-| Source on both sides, such as `youtube` | Rust, then the host after an error if `pluginHost.fallback` is active |
-| Player with a filter only the host knows | the host, if the track's source is active there |
-| `allPlayers: true` | the host, for the sources it supports |
+| Case                                                            | Played by                                                             |
+| --------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Source written in Rust                                          | Rust                                                                  |
+| Source only the host knows (`sourceManagers` of its `/v4/info`) | the host                                                              |
+| Source on both sides, such as `youtube`                         | Rust, then the host after an error if `pluginHost.fallback` is active |
+| Player with a filter only the host knows                        | the host, if the track's source is active there                       |
+| `allPlayers: true`                                              | the host, for the sources it supports                                 |
 
 `allPlayers` serves an unknown plugin that listens to all players. It is off by default and the server announces it at startup. If Java ignores a native source, Rust continues its playback. It logs the source and any Java filter it had to ignore. The filter stays configured for the next compatible track.
 

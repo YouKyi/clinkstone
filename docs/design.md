@@ -10,12 +10,12 @@ A JVM is only used for a JAR that has no Rust version, and only for that JAR's t
 
 ## The stages
 
-| Stage | Result |
-|---|---|
-| 1. Native chain | an `http` file played end to end: API, audio engine, voice with DAVE |
-| 2. The bot without Java | YouTube, SoundCloud with our additions, filters |
-| 3. Zero loss | other sources, IP address rotation, metrics, known plugins in Rust, remaining JARs |
-| 4. Measurement and hardening | final images, fuzzing, quantified comparison with the current image |
+| Stage                        | Result                                                                             |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| 1. Native chain              | an `http` file played end to end: API, audio engine, voice with DAVE               |
+| 2. The bot without Java      | YouTube, SoundCloud with our additions, filters                                    |
+| 3. Zero loss                 | other sources, IP address rotation, metrics, known plugins in Rust, remaining JARs |
+| 4. Measurement and hardening | final images, fuzzing, quantified comparison with the current image                |
 
 ## Architecture
 
@@ -67,27 +67,27 @@ Both settings keep their meaning: `frameBufferDurationMs` for the reserve, `buff
 
 **The Lavalink v4 API is kept identical**: routes, fields, events, error texts. This is what lets the bot switch servers without changing code. It costs almost nothing: a few requests per track and one message every 5 s, against 50 audio packets per second per player. So we optimize behind it, and only add optional fields.
 
-| Optimization | Expected effect, to be measured | Work packages |
-|---|---|---|
-| Reserve before decoding | less wasted computation, settings heard right away | 4, 5, 6 |
-| YouTube response kept between load and playback | Lavalink requests everything again at play time: faster start, less risk of being blocked | 8 |
-| Identical simultaneous requests grouped, results kept for a short moment | fewer requests to YouTube and SoundCloud | 8, 9 |
-| Optional `nextTrack` field | next track opened in advance, chained without a gap | 4, 7 |
+| Optimization                                                             | Expected effect, to be measured                                                           | Work packages |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- | ------------- |
+| Reserve before decoding                                                  | less wasted computation, settings heard right away                                        | 4, 5, 6       |
+| YouTube response kept between load and playback                          | Lavalink requests everything again at play time: faster start, less risk of being blocked | 8             |
+| Identical simultaneous requests grouped, results kept for a short moment | fewer requests to YouTube and SoundCloud                                                  | 8, 9          |
+| Optional `nextTrack` field                                               | next track opened in advance, chained without a gap                                       | 4, 7          |
 
 `nextTrack` goes in a player's `PATCH`, with the same shape as `track`. The `null` value cancels it. The next track is opened when 10 s of source remain to be read before the join or the fade, `endTime` included. On an ordinary join without effects, one frame waits aside in direct Opus and up to three in transcoding to give the producer time to catch up. An unknown duration defers the opening to the end of decoding. Opening earlier would make signed URLs expire and would load the sites for nothing. When the track ends naturally or fails, the server sends `TrackEndEvent` then `TrackStartEvent` and chains. A stop or another track discards it. The field comes back in the player object when it is set, which tells the client that it is taken into account. Lavalink ignores it, and a client that does not send it sees no difference.
 
 ## Codecs
 
-| Need | Reference | Chosen option | License |
-|---|---|---|---|
-| Opus | libopus | libopus: same encoder, very proven | BSD |
-| MP3 | mpg123 (LGPL) | `nanomp3` | MIT or Apache-2.0 |
-| AAC, HE-AAC v1 and v2 | fdk-aac | `ruaac` | MIT |
-| Vorbis | libvorbis | `rusty_vorbis`, without SIMD | Apache-2.0 |
-| FLAC | lavaplayer's Java code | written by us: `claxon` rejects files that lavaplayer reads | — |
-| Resampling | libsamplerate | linear interpolation written by us for `LOW`, libsamplerate for the rest: same interpolators, hence same sound | BSD |
-| Time stretching (`timescale`) | SoundTouch (LGPL) | overlap algorithm written by us, without reusing that code | — |
-| DAVE | libdave | `davey`, on OpenMLS, for the group; frame encryption is ours, on the pacing thread. Its `openmls_rust_crypto` crate is replaced by our own copy, which uses `hpke` instead of `hpke-rs` (MPL-2.0) | MIT |
+| Need                          | Reference              | Chosen option                                                                                                                                                                                     | License           |
+| ----------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Opus                          | libopus                | libopus: same encoder, very proven                                                                                                                                                                | BSD               |
+| MP3                           | mpg123 (LGPL)          | `nanomp3`                                                                                                                                                                                         | MIT or Apache-2.0 |
+| AAC, HE-AAC v1 and v2         | fdk-aac                | `ruaac`                                                                                                                                                                                           | MIT               |
+| Vorbis                        | libvorbis              | `rusty_vorbis`, without SIMD                                                                                                                                                                      | Apache-2.0        |
+| FLAC                          | lavaplayer's Java code | written by us: `claxon` rejects files that lavaplayer reads                                                                                                                                       | —                 |
+| Resampling                    | libsamplerate          | linear interpolation written by us for `LOW`, libsamplerate for the rest: same interpolators, hence same sound                                                                                    | BSD               |
+| Time stretching (`timescale`) | SoundTouch (LGPL)      | overlap algorithm written by us, without reusing that code                                                                                                                                        | —                 |
+| DAVE                          | libdave                | `davey`, on OpenMLS, for the group; frame encryption is ours, on the pacing thread. Its `openmls_rust_crypto` crate is replaced by our own copy, which uses `hpke` instead of `hpke-rs` (MPL-2.0) | MIT               |
 
 The pure Rust codec crates are young. A trial decides between them: difference from lavaplayer's output, resistance to fuzzing, speed. `symphonia` is the fallback, but it is under MPL-2.0: it requires a decision from the maintainer.
 
@@ -128,22 +128,22 @@ The measurements (memory, CPU, startup, latency, packet regularity) are made wit
 
 ## Following changes
 
-| What moves | What we watch | What we do |
-|---|---|---|
-| YouTube | the real test, versions of the `youtube-source` plugin | compare with the new plugin using `reference/youtube/check`, port the differences to Rust |
-| The other sites | the real test, versions of lavaplayer and LavaSrc | same method, with each source's bench |
-| Discord voice | versions of Lavalink, Koe and libdave | same method, with the fake Discord |
-| Rust dependencies | Renovate, vulnerability and license checks | update, then rerun all benches |
+| What moves        | What we watch                                          | What we do                                                                                |
+| ----------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| YouTube           | the real test, versions of the `youtube-source` plugin | compare with the new plugin using `reference/youtube/check`, port the differences to Rust |
+| The other sites   | the real test, versions of lavaplayer and LavaSrc      | same method, with each source's bench                                                     |
+| Discord voice     | versions of Lavalink, Koe and libdave                  | same method, with the fake Discord                                                        |
+| Rust dependencies | Renovate, vulnerability and license checks             | update, then rerun all benches                                                            |
 
 ### Knowing that a site has changed
 
 Three signals, from the fastest to the earliest. [Work package 17 how-to](operations.md#detect-a-source-failure).
 
-| Signal | How | What it says |
-|---|---|---|
-| **Real listening** | metrics per site and per step (search, load, open, playback), Prometheus alerts provided | people have no sound anymore, now |
-| **The regular check** | `clinkstone check youtube soundcloud`, every six hours | a site is broken before anyone uses it |
-| **Upstream** | Renovate tracks the versions and latest commits of `youtube-source`, `ejs`, lavaplayer, LavaSrc, LavaSearch, LavaLyrics, SponsorBlock, LavaDSPX, Lavalink, Koe and libdave | a fix exists, to be compared |
+| Signal                | How                                                                                                                                                                        | What it says                           |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| **Real listening**    | metrics per site and per step (search, load, open, playback), Prometheus alerts provided                                                                                   | people have no sound anymore, now      |
+| **The regular check** | `clinkstone check youtube soundcloud`, every six hours                                                                                                                     | a site is broken before anyone uses it |
+| **Upstream**          | Renovate tracks the versions and latest commits of `youtube-source`, `ejs`, lavaplayer, LavaSrc, LavaSearch, LavaLyrics, SponsorBlock, LavaDSPX, Lavalink, Koe and libdave | a fix exists, to be compared           |
 
 `check` searches, loads, opens and decodes ten seconds of a free track per site, with the server's configuration. It writes one JSON line per site and returns 0 (all good), 1 (site broken) or 2 (cannot conclude, network down for example). It names the step and the profile at fault. It is run **from the bot's machine**: YouTube blocks by address, a check made elsewhere proves nothing for it. Few requests, no account, no sound kept.
 
@@ -166,30 +166,30 @@ The tools are built and tried locally. Putting them into service requires a remo
 
 ## Work packages
 
-| Work package | Content | After | Evidence |
-|---|---|---|---|
-| 1 | Fake voice Discord | — | the real Lavalink connects to it, DAVE included, and its frames are decrypted |
-| 2 | Bench and server: configuration, API, sessions, encoded tracks | — | same responses as the reference |
-| 3 | Media and codecs | — | same sound and same errors as lavaplayer on the fixtures |
-| 4 | Player and filters | `media` traits | same events, positions and sound as lavaplayer and lavadsp |
-| 5 | Voice | 1 | same scenario as the real Lavalink on the fake Discord |
-| 6 | Protected HTTP client, `http` and `local` sources, playlists, IP address rotation | `media` traits | same tracks, attacks rejected |
-| 7 | Stage 1 assembly | 2 to 6 | full playback compared with the reference, Shoukaku client |
-| 8 | YouTube: direct URLs | 6 | response replay, then real test |
-| 9 | SoundCloud and our additions | 6 | response replay, then real test |
-| 10 | Other sources | 6 | response replay |
-| 11 | Native plugins: LavaSrc, LavaSearch, LavaLyrics, SponsorBlock, LavaDSPX | 7, 8, 9 | same responses and events as the JARs |
-| 12 | Metrics, logs, remaining configuration options | 2 | same names, same effects |
-| 13 | Images, hardening, fuzzing | 7 | image scan, fuzzing campaigns |
-| 14 | Comparative measurements | 13 | quantified report |
-| 16 | Decoding priority, memory during playback | 14 | before and after measurements |
-| 17 | Monitoring of sites and upstream | 8, 9 | every simulated failure is detected, named, and does not raise a false alert |
-| 18 | Native plugins, stage 1 | 7 | an example plugin plays a track, a hostile plugin disturbs nothing |
-| 19 | Consumption: re-encoding, memory per player, connections | 16 | before and after measurements, same sound |
-| 20 | Crossfade, immediate switch, smoothed pause | 19 | expected sound sample by sample, zero cost when off |
-| 21 | Extra sources, as `.wasm` plugins | 18 | response replay, then real test |
-| 22 | Radio shared between voice channels, large playlists by page | 19 | a slow voice channel does not disturb the others |
-| 23 | Startup in ten minutes, capacity test, Shoukaku examples | 17 | the three walkthroughs redone from scratch |
-| 15 | JARs without a Rust version | 7 | an unknown JAR plays its tracks, the rest does not touch the JVM |
+| Work package | Content                                                                           | After          | Evidence                                                                      |
+| ------------ | --------------------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------- |
+| 1            | Fake voice Discord                                                                | —              | the real Lavalink connects to it, DAVE included, and its frames are decrypted |
+| 2            | Bench and server: configuration, API, sessions, encoded tracks                    | —              | same responses as the reference                                               |
+| 3            | Media and codecs                                                                  | —              | same sound and same errors as lavaplayer on the fixtures                      |
+| 4            | Player and filters                                                                | `media` traits | same events, positions and sound as lavaplayer and lavadsp                    |
+| 5            | Voice                                                                             | 1              | same scenario as the real Lavalink on the fake Discord                        |
+| 6            | Protected HTTP client, `http` and `local` sources, playlists, IP address rotation | `media` traits | same tracks, attacks rejected                                                 |
+| 7            | Stage 1 assembly                                                                  | 2 to 6         | full playback compared with the reference, Shoukaku client                    |
+| 8            | YouTube: direct URLs                                                              | 6              | response replay, then real test                                               |
+| 9            | SoundCloud and our additions                                                      | 6              | response replay, then real test                                               |
+| 10           | Other sources                                                                     | 6              | response replay                                                               |
+| 11           | Native plugins: LavaSrc, LavaSearch, LavaLyrics, SponsorBlock, LavaDSPX           | 7, 8, 9        | same responses and events as the JARs                                         |
+| 12           | Metrics, logs, remaining configuration options                                    | 2              | same names, same effects                                                      |
+| 13           | Images, hardening, fuzzing                                                        | 7              | image scan, fuzzing campaigns                                                 |
+| 14           | Comparative measurements                                                          | 13             | quantified report                                                             |
+| 16           | Decoding priority, memory during playback                                         | 14             | before and after measurements                                                 |
+| 17           | Monitoring of sites and upstream                                                  | 8, 9           | every simulated failure is detected, named, and does not raise a false alert  |
+| 18           | Native plugins, stage 1                                                           | 7              | an example plugin plays a track, a hostile plugin disturbs nothing            |
+| 19           | Consumption: re-encoding, memory per player, connections                          | 16             | before and after measurements, same sound                                     |
+| 20           | Crossfade, immediate switch, smoothed pause                                       | 19             | expected sound sample by sample, zero cost when off                           |
+| 21           | Extra sources, as `.wasm` plugins                                                 | 18             | response replay, then real test                                               |
+| 22           | Radio shared between voice channels, large playlists by page                      | 19             | a slow voice channel does not disturb the others                              |
+| 23           | Startup in ten minutes, capacity test, Shoukaku examples                          | 17             | the three walkthroughs redone from scratch                                    |
+| 15           | JARs without a Rust version                                                       | 7              | an unknown JAR plays its tracks, the rest does not touch the JVM              |
 
 Some HE-AAC patents remain active in the United States until the end of 2027 (US 8,116,460 and US 7,933,415, according to `ruaac`). The image is therefore built without this decoder, see [Published image and HE-AAC](operations.md#published-image-and-he-aac). Fedora does the same with `fdk-aac-free`.
