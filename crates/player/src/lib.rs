@@ -16,6 +16,7 @@ use media::{Reader, Severity, TrackError, TrackInfo};
 use std::collections::VecDeque;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, Weak};
 use std::task::Poll;
 use std::thread::{self, Thread};
@@ -89,6 +90,7 @@ pub struct Track {
     open: Open,
     fallback: Option<Box<Fallback>>,
     guard: Option<Box<dyn Send>>,
+    delay: Option<Arc<AtomicBool>>,
 }
 
 impl Track {
@@ -106,6 +108,7 @@ impl Track {
             open: Box::new(move |_| open().map(Input::Single)),
             fallback: None,
             guard: None,
+            delay: None,
         }
     }
 
@@ -127,6 +130,13 @@ impl Track {
     /// Its destructor may run under the pacing lock, without waiting or allocating.
     pub fn with_guard(mut self, guard: impl Send + 'static) -> Self {
         self.guard = Some(Box::new(guard));
+        self
+    }
+
+    /// While the source sets it, a long opening is expected and is not announced as a stall.
+    /// The source must bound this wait itself.
+    pub fn with_delay(mut self, delay: Arc<AtomicBool>) -> Self {
+        self.delay = Some(delay);
         self
     }
 }
@@ -198,6 +208,7 @@ struct Slot {
     pending: Option<Open>,
     fallback: Option<Box<Fallback>>,
     _guard: Option<Box<dyn Send>>,
+    delay: Option<Arc<AtomicBool>>,
     playing: Playing,
     source_position: u64,
     external: bool,
@@ -232,6 +243,7 @@ impl Slot {
             pending: None,
             fallback: track.fallback.take(),
             _guard: track.guard.take(),
+            delay: track.delay.take(),
             playing: Playing {
                 info: track.info.clone(),
                 position,
@@ -467,6 +479,11 @@ impl State {
                     && !self.stuck
                     && now.duration_since(self.last_frame) > Duration::from_millis(threshold)
                 {
+                    let delay = slot.delay.as_ref().filter(|_| !slot.opened);
+                    if delay.is_some_and(|d| d.load(Ordering::Relaxed)) {
+                        self.last_frame = now;
+                        return None;
+                    }
                     // Releasing the guard wakes the source. Its thread can then resume
                     // in the host without announcing a stall to the client.
                     if slot.fallback.is_some() && slot._guard.is_some() && self.mix().is_none() {

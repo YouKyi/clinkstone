@@ -1,0 +1,18 @@
+# Settings shared by both servers of the development stack. The real Lavalink ignores the keys it does not know.
+server.port: 2333
+lavalink:
+  plugins:
+    - dependency: "dev.lavalink.youtube:youtube-plugin:1.18.2"
+  server:
+    localRoot: /samples
+    sources: {youtube: false, soundcloud: true, bandcamp: true, twitch: true, vimeo: true, nico: true, http: true, local: true, radio: true}
+    soundcloudFilterOutPreviewTracks: true
+plugins.youtube:
+  enabled: true
+  clients: [IOS, ANDROID_VR, TVHTML5_SIMPLY, MWEB, WEB]
+metrics.prometheus.enabled: true
+logging:
+  # The dashboard polls every second: its requests would hide the useful lines.
+  request.enabled: false
+  level: {root: INFO, dev.lavalink.youtube: DEBUG}
+  logback.rollingpolicy: {max-file-size: 10MB, max-history: 1}

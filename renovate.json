@@ -3,6 +3,7 @@
   "enabledManagers": [
     "custom.regex",
     "cargo",
+    "docker-compose",
     "dockerfile",
     "github-actions"
   ],
@@ -37,10 +38,10 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^crates\\/bench\\/assembly$/"
+        "/^(?:crates\\/bench\\/assembly|dev\\/application\\.yml)$/"
       ],
       "matchStrings": [
-        "youtube-plugin-(?<currentValue>\\d+\\.\\d+\\.\\d+)\\.jar"
+        "youtube-plugin[-:](?<currentValue>\\d+\\.\\d+\\.\\d+)"
       ],
       "depNameTemplate": "lavalink-devs/youtube-source",
       "datasourceTemplate": "git-tags",
@@ -73,7 +74,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^(?:tools\\/(?:bench|measure)|crates\\/(?:bench\\/assembly|voice\\/check|\\w+\\/reference\\/Dockerfile))$/"
+        "/^(?:dev\\/compose\\.yml|tools\\/(?:bench|measure)|crates\\/(?:bench\\/assembly|voice\\/check|\\w+\\/reference\\/Dockerfile))$/"
       ],
       "matchStrings": [
         "ghcr\\.io/lavalink-devs/lavalink:(?<currentValue>\\d+\\.\\d+\\.\\d+)@(?<currentDigest>sha256:[a-f0-9]{64})"
@@ -103,6 +104,16 @@
       "matchFileNames": [
         "crates/**",
         "plugin-bridge/**"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Already picked up by the expression above, with the benches.",
+      "matchManagers": [
+        "docker-compose"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/lavalink-devs/lavalink"
       ],
       "enabled": false
     },

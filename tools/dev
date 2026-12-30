@@ -1,0 +1,54 @@
+#!/bin/sh
+# Development stack: the server built from your sources, a fake Discord, a dashboard. See dev/README.md.
+set -eu
+cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+LVRS_BUILDER=lvrs-build:$(shasum -a 256 tools/rust.Dockerfile | cut -c1-12)
+export LVRS_BUILDER
+node=$(sed -n 's/^    image: \(node:.*\)/\1/p' dev/compose.yml)
+compose() { docker compose -f dev/compose.yml --profile lavalink "$@"; }
+build() { tools/cargo build --locked --release -p clinkstone; }
+case "${1-}" in
+up)
+    shift
+    discord=false
+    for option do
+        case "$option" in
+            --lavalink) export LVRS_DEV_SERVERS="clinkstone lavalink" ;;
+            --discord) discord=true ;;
+            *) echo "Unknown option: $option" >&2; exit 2 ;;
+        esac
+    done
+    # Kept between two starts, never committed.
+    if [ ! -f dev/.env ]; then
+        (umask 077 && printf 'LAVALINK_SERVER_PASSWORD=%s\n# Token of a test bot, for tools/dev up --discord\nDISCORD_TOKEN=\n# Ports on this machine\nLVRS_DEV_DASHBOARD=8088\nLVRS_DEV_PORT=2333\n' \
+            "$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')" >dev/.env)
+    fi
+    if "$discord"; then
+        LVRS_DEV_DISCORD=$(sed -n 's/^DISCORD_TOKEN=//p' dev/.env)
+        export LVRS_DEV_DISCORD
+        if [ -z "$LVRS_DEV_DISCORD" ]; then echo "Write the token of a test bot in dev/.env, after DISCORD_TOKEN=" >&2; exit 1; fi
+    fi
+    docker volume create lvrs-target >/dev/null
+    build
+    # shellcheck disable=SC2086  # a list of services
+    compose up -d --wait ${LVRS_DEV_SERVERS:-clinkstone} dashboard
+    if [ -z "${LVRS_DEV_SERVERS-}" ]; then compose rm -fs lavalink >/dev/null 2>&1 || :; fi
+    echo "Dashboard: http://$(compose port dashboard 8088)  (first sound: tools/dev tone)" ;;
+restart)
+    build
+    compose up -d --wait --no-deps --force-recreate clinkstone ;;
+down) compose down --volumes ;;
+follow) shift; compose logs -f --tail 100 "${@:-clinkstone}" ;;
+test) docker run --rm --name lvrs-dev-test --init --network none --read-only --cap-drop ALL --user node -v "$PWD/dev/dashboard:/app:ro" -w /app "$node" node --test --test-timeout 20000 test.mjs ;;
+""|-h|--help)
+    cat <<'HELP'
+tools/dev up [--lavalink] [--discord]   builds and starts the stack, with the real Lavalink, with a real bot
+tools/dev restart                        rebuilds and restarts the server only
+tools/dev follow [service]               follows the raw logs
+tools/dev test                           checks the dashboard code
+tools/dev down                           removes the stack
+tools/dev help                           lists the other commands: play, status, logs, compare…
+HELP
+    ;;
+*) compose exec -T dashboard node cli.mjs "$@" ;;
+esac

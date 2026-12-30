@@ -21,6 +21,7 @@ pub fn protect_memory() -> std::io::Result<()> {
 pub fn restrict(config: &Config) -> Result<RulesetStatus, Box<dyn std::error::Error>> {
     use AccessFs::*;
     let read = ReadFile | ReadDir;
+    crate::stats::keep_open();
     // Only the static binary can relaunch itself for --js-sandbox. Its stderr goes to /dev/null.
     let mut rules = Ruleset::default()
         .handle_access(AccessFs::from_all(ABI::V5))?
@@ -40,11 +41,7 @@ pub fn restrict(config: &Config) -> Result<RulesetStatus, Box<dyn std::error::Er
         "/etc/resolv.conf",
         "/etc/nsswitch.conf",
         "/etc/gai.conf",
-        "/proc/stat",
         "/proc/meminfo",
-        "/proc/self/stat",
-        "/proc/self/status",
-        "/proc/self/limits",
         "/proc/self/auxv",
         "/proc/self/cgroup",
         "/proc/self/mountinfo",
@@ -150,6 +147,13 @@ fn filesystem_is_inherited() {
             s.spawn(|| {
                 fs::write(root.join("logs/active"), "test").unwrap();
                 fs::File::open(root.join("media/track")).unwrap();
+                // The figures do not depend on a rule that Linux could make obsolete.
+                assert_eq!(
+                    fs::File::open("/proc/self/status").unwrap_err().kind(),
+                    PermissionDenied
+                );
+                assert!(crate::stats::memory("/proc/self/status", "VmRSS:") > 0);
+                assert!(crate::stats::read("/proc/stat").starts_with("cpu "));
                 fs::File::open(root.join("youtube/api.json")).unwrap();
                 assert_eq!(
                     fs::write(root.join("outside"), "").unwrap_err().kind(),

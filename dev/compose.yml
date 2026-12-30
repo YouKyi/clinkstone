@@ -1,0 +1,102 @@
+# Development stack. Start it with tools/dev, which builds the server and sets the variables. See README.md.
+name: lvrs-dev
+x-limits: &limits
+  cpus: 1
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  init: true
+  logging: {driver: json-file, options: {max-size: 5m, max-file: "2"}}
+services:
+  # One certificate authority per stack, for the fake voice server only. Its key does not outlive this step.
+  init:
+    image: ${LVRS_BUILDER}
+    network_mode: none
+    volumes: ["tls:/tls", "logs:/logs"]
+    command:
+      - sh
+      - -ec
+      - |
+        chown 322 /logs
+        cd /tls
+        if [ -f voice.crt ]; then exit; fi
+        openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+            -subj "/CN=Clinkstone development" -keyout /tmp/ca.key -out ca.crt
+        openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=voice.test -keyout voice.key -out /tmp/request
+        printf 'subjectAltName=DNS:voice.test\nextendedKeyUsage=serverAuth\n' >/tmp/extensions
+        openssl x509 -req -in /tmp/request -days 3650 -CA ca.crt -CAkey /tmp/ca.key -extfile /tmp/extensions -out voice.crt
+        chown 1000 voice.key
+  clinkstone:
+    <<: *limits
+    image: ${LVRS_BUILDER}
+    user: "322"
+    working_dir: /opt/Lavalink
+    mem_limit: 768m
+    # The copy keeps this server running while Cargo replaces the binary. The fake voice server has a private address.
+    command:
+      - sh
+      - -ec
+      - |
+        cp /target/release/clinkstone /run/clinkstone
+        ip=$$(getent hosts voice.test | cut -d ' ' -f 1)
+        export LAVALINK_SERVER_ALLOWEDHOSTS="voice.test,$$ip"
+        exec /run/clinkstone
+    environment:
+      LAVALINK_SERVER_PASSWORD: ${LAVALINK_SERVER_PASSWORD:?start the stack with tools/dev up}
+      LOGGING_FILE_NAME: /logs/clinkstone.log
+      SSL_CERT_FILE: /tls/ca.crt
+    tmpfs: ["/run:exec,mode=1777", /tmp]
+    volumes:
+      - ./application.yml:/opt/Lavalink/application.yml:ro
+      - ../crates/server/src/samples:/samples:ro
+      - tls:/tls:ro
+      - logs:/logs
+      - target:/target:ro
+    ports: ["127.0.0.1:${LVRS_DEV_PORT:-2333}:2333"]
+    healthcheck: {test: [CMD, /run/clinkstone, healthcheck], interval: 30s, start_period: 20s, start_interval: 500ms}
+    depends_on: {init: {condition: service_completed_successfully}, dashboard: {condition: service_healthy}}
+  # The real Lavalink, to compare with. It is slower to start and downloads its YouTube plugin.
+  lavalink:
+    <<: *limits
+    image: ghcr.io/lavalink-devs/lavalink:4.3.0@sha256:8fa81eeb4d7599536a4dfc2a4f1faab1b963280f63ae8c96805bc48672a85a8d
+    profiles: [lavalink]
+    mem_limit: 768m
+    entrypoint:
+      - sh
+      - -ec
+      - |
+        cp "$$JAVA_HOME/lib/security/cacerts" /tmp/trust
+        chmod u+w /tmp/trust
+        keytool -importcert -noprompt -alias voice -file /tls/ca.crt -keystore /tmp/trust -storepass changeit
+        export JAVA_TOOL_OPTIONS="-Xmx384m -Djavax.net.ssl.trustStore=/tmp/trust -Djavax.net.ssl.trustStorePassword=changeit"
+        exec java -jar Lavalink.jar
+    environment:
+      LAVALINK_SERVER_PASSWORD: ${LAVALINK_SERVER_PASSWORD:?start the stack with tools/dev up}
+      LOGGING_FILE_NAME: /logs/lavalink.log
+    tmpfs: ["/tmp:exec", "/opt/Lavalink/plugins:uid=322"]
+    volumes:
+      - ./application.yml:/opt/Lavalink/application.yml:ro
+      - ../crates/server/src/samples:/samples:ro
+      - tls:/tls:ro
+      - logs:/logs
+    depends_on: {init: {condition: service_completed_successfully}, dashboard: {condition: service_healthy}}
+  dashboard:
+    <<: *limits
+    image: node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
+    user: node
+    mem_limit: 256m
+    working_dir: /app
+    command: [node, main.mjs]
+    environment:
+      LAVALINK_SERVER_PASSWORD: ${LAVALINK_SERVER_PASSWORD:?start the stack with tools/dev up}
+      SERVERS: ${LVRS_DEV_SERVERS:-clinkstone}
+      DISCORD_TOKEN: ${LVRS_DEV_DISCORD:-}
+    volumes: ["./dashboard:/app:ro", "tls:/tls:ro", "logs:/logs:ro"]
+    networks: {default: {aliases: [voice.test]}}
+    ports: ["127.0.0.1:${LVRS_DEV_DASHBOARD:-8088}:8088"]
+    healthcheck: {test: [CMD, node, -e, "fetch('http://127.0.0.1:8088/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"], interval: 30s, start_period: 20s, start_interval: 500ms}
+    depends_on: {init: {condition: service_completed_successfully}}
+volumes:
+  tls:
+  logs:
+  target: {name: lvrs-target, external: true}

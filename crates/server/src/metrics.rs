@@ -1,5 +1,6 @@
 //! Prometheus 0.0.4 exposition. The counters keep no unbounded label.
 use crate::stats::{self, Stats};
+use rustix::process::{Resource, getrlimit};
 use std::{
     collections::{BTreeMap, HashSet},
     fmt::Write,
@@ -267,18 +268,13 @@ impl Metrics {
             metric(name, help, "gauge", value.as_f64().unwrap_or_default());
         }
         if filter.is_empty() || filter.iter().any(|name| name.starts_with("process_")) {
-            let open = fs::read_dir("/proc/self/fd")
-                .map_or(0, |f| f.take(1 << 20).count().saturating_sub(1));
-            let max = stats::read("/proc/self/limits")
-                .lines()
-                .find_map(|s| {
-                    s.strip_prefix("Max open files")?
-                        .split_whitespace()
-                        .next()?
-                        .parse::<u64>()
-                        .ok()
-                })
-                .unwrap_or_default();
+            // Since Linux 6.2 the size of this directory is the count, and Landlock does not limit `stat`.
+            let open = match fs::metadata("/proc/self/fd").map_or(0, |d| d.len()) {
+                0 => fs::read_dir("/proc/self/fd")
+                    .map_or(0, |f| f.take(1 << 20).count().saturating_sub(1) as u64),
+                open => open,
+            };
+            let max = getrlimit(Resource::Nofile).current.unwrap_or_default();
             metric(
                 "process_cpu_seconds_total",
                 "Total user and system CPU time spent in seconds.",

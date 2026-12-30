@@ -3,8 +3,9 @@ use serde_json::{Value, json};
 use std::{
     fs::File,
     io::Read,
+    os::unix::fs::FileExt,
     sync::{
-        Mutex,
+        LazyLock, Mutex,
         atomic::{AtomicU64, AtomicUsize, Ordering},
     },
     time::{Instant, SystemTime, UNIX_EPOCH},
@@ -39,9 +40,26 @@ pub fn info(config: &Config, versions: &[(String, String)], sources: &sources::S
         "jvm":concat!("rust ",env!("COMPILER")),"lavaplayer":PLAYER_VERSION,
         "sourceManagers":managers,"filters":filters,"plugins":plugins})
 }
+// When memory runs short, Linux forgets the idle files of /proc and later gives them a new inode, unknown
+// to the Landlock rules: every figure then fell to zero. Opened before the confinement, they stay readable.
+static KEPT: LazyLock<Vec<(&str, File)>> = LazyLock::new(|| {
+    ["/proc/stat", "/proc/self/stat", "/proc/self/status"]
+        .into_iter()
+        .filter_map(|path| Some((path, File::open(path).ok()?)))
+        .collect()
+});
+pub fn keep_open() {
+    LazyLock::force(&KEPT);
+}
 pub fn read(path: &str) -> String {
     let mut text = String::new();
-    if let Ok(file) = File::open(path) {
+    if let Some((_, file)) = KEPT.iter().find(|(kept, _)| *kept == path) {
+        let (mut bytes, mut size) = (vec![0; 16384], 0);
+        while let Ok(n @ 1..) = file.read_at(&mut bytes[size..], size as u64) {
+            size += n;
+        }
+        text = String::from_utf8_lossy(&bytes[..size]).into_owned();
+    } else if let Ok(file) = File::open(path) {
         let _ = file.take(16384).read_to_string(&mut text);
     }
     text

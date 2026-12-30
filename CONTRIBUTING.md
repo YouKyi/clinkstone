@@ -24,6 +24,15 @@ docker build -t clinkstone:dev . && tools/check-image
 
 `LVRS_CPUS` sets the number of processors (3 by default). The tools prefix their variables with `LVRS_` and their containers with `lvrs-`. The [comparison bench](crates/bench/README.md) runs the real Lavalink next to ours on an isolated network. Some of its profiles need files you download yourself, in `.refs/` or the directory given by `LVRS_REFS` and `LVRS_SHOUKAKU`. The YouTube and SoundCloud benches need a modified Lavalink image that is not published (`lvrs-ref-bot`): the maintainer runs them for you.
 
+## Try your change
+
+```sh
+tools/dev up
+tools/dev play clair de lune
+```
+
+This starts your server with a fake Discord and a dashboard on <http://127.0.0.1:8088>, to listen, send commands, read the logs and compare with the real Lavalink. No Discord account is needed. After a change, run `tools/dev restart`. See [dev/README.md](dev/README.md).
+
 ## What GitHub checks
 
 A pull request only runs the checks for its files ([tools/changes](tools/changes)). Everything runs on `main`, every Monday and before a release. No check needs an account or a token, so everything works from a fork. The repository has no secrets, and CI rejects a workflow that would use one.
@@ -36,6 +45,7 @@ A pull request only runs the checks for its files ([tools/changes](tools/changes
 | Dependency vulnerabilities and licenses | if a `Cargo.toml`, a `Cargo.lock` or `deny.toml` changes | `tools/deny` |
 | Image build and startup | if the server or the image changes | `docker build -t clinkstone:dev . && tools/check-image` |
 | Vulnerabilities and secrets in the image | never | `tools/scan image clinkstone:dev` |
+| Development stack | if `dev/` changes | `tools/dev test` |
 | Workflows (actionlint, zizmor, plumber) | if `.github/` or a CI tool changes | `tools/scan workflows` |
 | Renovate settings | if `renovate.json` changes | `tools/scan renovate` |
 

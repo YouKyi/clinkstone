@@ -714,6 +714,36 @@ fn late_play_after_end_keeps_audio_but_stop_discards_it() {
 }
 
 #[test]
+fn expected_delay_is_not_a_stall() {
+    let p = Player::new(Config::default()).unwrap();
+    let events = listen(&p);
+    let delay = Arc::new(AtomicBool::new(true));
+    let (release, gate) = mpsc::sync_channel(1);
+    let item = Track::new(info("a"), Options::default(), move || {
+        gate.recv_timeout(WAIT).unwrap();
+        Ok(Box::new(packets(4)))
+    })
+    .with_delay(delay.clone());
+    p.play(item).unwrap();
+    assert!(matches!(received(&events), Event::Start(_)));
+    let start = Instant::now();
+    for (seconds, expected, stuck) in [
+        (11, true, false),
+        (25, true, false),
+        // The usual threshold applies again from the end of the expected wait.
+        (34, false, false),
+        (36, false, true),
+    ] {
+        delay.store(expected, Ordering::Relaxed);
+        let mut state = p.0.state();
+        let now = start + Duration::from_secs(seconds);
+        state.provide(&mut [0; MAX_PACKET], now, 10000);
+        assert_eq!(state.stuck, stuck, "{seconds} s");
+    }
+    release.send(()).unwrap();
+}
+
+#[test]
 fn stalled_fallback_reports_a_second_deadline() {
     let p = Player::new(Config::default()).unwrap();
     let events = listen(&p);

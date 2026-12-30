@@ -611,6 +611,9 @@ impl Session {
                     continue;
                 }
                 let p = &self.profiles[profile];
+                // The analysis of the script and the announced ads can exceed the stuck threshold.
+                // Many bots would then skip a track that is about to start.
+                on.delay.store(p.sealed(), Ordering::Relaxed);
                 let mut cached = if fresh || track.info.is_stream {
                     None
                 } else {

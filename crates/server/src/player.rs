@@ -392,6 +392,7 @@ impl Player {
                 user,
             });
         }
+        let delay = on.delay();
         let mut item = Track::new(info, options, move || {
             let result = if let Some((remote, control)) = remote {
                 remote.open(guild, &track, &on, control)
@@ -413,7 +414,8 @@ impl Player {
             }
             result
         })
-        .with_guard(guard);
+        .with_guard(guard)
+        .with_delay(delay);
         if let Some((session, control, tx, track, on, permit)) = fallback {
             item = item.fallback(permit, move |position, failure, error| {
                 if on.stopped() {

@@ -31,7 +31,7 @@ use media::{Detection, Hints, Reader};
 use std::{
     io,
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, atomic::AtomicBool},
 };
 use tokio::{
     runtime::Handle,
@@ -334,7 +334,7 @@ tokio::task_local! {
 pub struct PlaybackStats {
     pub recoveries: std::sync::atomic::AtomicU64,
     pub elapsed: std::sync::atomic::AtomicU64,
-    pub preview: std::sync::atomic::AtomicBool,
+    pub preview: AtomicBool,
     pub interruptions: std::sync::Mutex<Vec<serde_json::Value>>,
     profiles: std::sync::Mutex<Vec<&'static str>>,
 }
@@ -411,6 +411,7 @@ pub struct Playback {
     stop: watch::Receiver<()>,
     user_data: Option<Arc<serde_json::Value>>,
     mirrored: bool,
+    delay: Arc<AtomicBool>,
 }
 
 impl Playback {
@@ -423,6 +424,7 @@ impl Playback {
                 stop,
                 user_data: None,
                 mirrored: false,
+                delay: Arc::default(),
             },
             guard,
         )
@@ -432,6 +434,11 @@ impl Playback {
     pub fn with_user_data(mut self, data: Arc<serde_json::Value>) -> Self {
         self.user_data = Some(data);
         self
+    }
+
+    /// Set while an opening is expected to take longer than the player usually tolerates.
+    pub fn delay(&self) -> Arc<AtomicBool> {
+        self.delay.clone()
     }
 
     pub fn stopped(&self) -> bool {

@@ -2,12 +2,12 @@
 # Checks useful for a pull request, based on the list of its files on standard input.
 # An unknown file runs them all: better one check too many.
 set -eu
-rust=false plugins=false dependencies=false image=false java=false workflows=false renovate=false
+rust=false plugins=false dependencies=false image=false java=false dev=false workflows=false renovate=false
 while IFS= read -r file; do
     case "$file" in
         # Some tests read this page.
         docs/inventory/30-sources.md) rust=true ;;
-        *.md|docs/*|examples/*|.gitignore|.github/pull_request_template.md|.github/ISSUE_TEMPLATE/*) ;;
+        *.md|docs/*|examples/*|.agents/*|.claude/*|.gitignore|.github/pull_request_template.md|.github/ISSUE_TEMPLATE/*) ;;
         Cargo.toml|Cargo.lock|crates/*/Cargo.toml) rust=true dependencies=true image=true ;;
         crates/bench/*|crates/fake-discord/*|crates/*/tests/*|crates/*/reference/*|clippy.toml) rust=true ;;
         crates/*) rust=true image=true ;;
@@ -17,12 +17,13 @@ while IFS= read -r file; do
         deny.toml) dependencies=true ;;
         LICENSE|NOTICE|licenses/*|tools/licenses/*|tools/image-licenses|tools/check-image) image=true ;;
         tools/application.yml|tools/clinkstone.service) image=true ;;
+        dev/*|tools/dev) dev=true ;;
         renovate.json) renovate=true ;;
         .gitleaks.toml) ;;
         fuzz/*|tools/bench|tools/fuzz|tools/fuzz.Dockerfile|tools/measure|tools/watch/*) ;;
-        *) rust=true plugins=true dependencies=true image=true java=true workflows=true renovate=true ;;
+        *) rust=true plugins=true dependencies=true image=true java=true dev=true workflows=true renovate=true ;;
     esac
 done
-for name in rust plugins dependencies image java workflows renovate; do
+for name in rust plugins dependencies image java dev workflows renovate; do
     eval "echo $name=\$$name"
 done

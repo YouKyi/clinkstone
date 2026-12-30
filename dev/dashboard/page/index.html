@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinkstone development</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="yk-appshell">
+  <header class="yk-appshell__bar">
+    <div class="yk-appshell__brand brand">Clinkstone <span class="yk-badge" id="mode">dev</span></div>
+    <div class="yk-appshell__actions">
+      <span id="servers" class="badges"></span>
+      <button type="button" class="yk-btn yk-btn--secondary yk-btn--sm" id="palette-open">Commands <kbd class="yk-kbd">⌘K</kbd></button>
+      <button type="button" class="yk-btn yk-btn--ghost yk-btn--sm yk-btn--icon" id="theme" aria-label="Switch between light and dark"></button>
+    </div>
+  </header>
+  <div class="yk-appshell__side"><nav class="yk-sidebar" aria-label="Views"><div class="yk-sidebar__body" id="nav"></div></nav></div>
+  <main class="yk-appshell__main" id="main"></main>
+</div>
+<dialog class="yk-command" id="palette" aria-label="Commands">
+  <form class="yk-command__search" method="dialog">
+    <input class="yk-command__input" role="combobox" aria-label="Command" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="play never gonna give you up">
+  </form>
+  <div class="yk-command__list"><div id="palette-list" role="listbox" aria-label="Commands"></div></div>
+  <p class="yk-command__foot"><span><kbd class="yk-command__kbd">↑ ↓</kbd> choose</span><span><kbd class="yk-command__kbd">Enter</kbd> run</span><span><kbd class="yk-command__kbd">Esc</kbd> close</span></p>
+</dialog>
+<div class="yk-toast-stack" id="toasts" role="status" aria-atomic="false"></div>
+</body>
+</html>
