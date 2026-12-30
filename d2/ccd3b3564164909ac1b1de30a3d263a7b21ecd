@@ -1,0 +1,25 @@
+dev/README.md
+  s_cb6ea656647ee6::t_b35958b00b13fe 35
+dev/application.yml
+  s_cb6ea656647ee6::t_cf3167e4392e62 5-7
+dev/dashboard/main.mjs
+  s_cb6ea656647ee6::t_79069e91c16b8b 28,92-124,172-175
+renovate.json
+  s_cb6ea656647ee6::t_0381a2be99e6a8 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d2ccd3b3564164909ac1b1de30a3d263a7b21ecd",
+  "prompts": {},
+  "sessions": {
+    "s_cb6ea656647ee6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5f52271e-13c5-43c3-b5b9-4988d20982c3",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "AGASSEAU Alexandre <alexandre.agasseau@youkyi.fr>"
+    }
+  }
+}
