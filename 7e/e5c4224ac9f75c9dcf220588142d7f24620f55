@@ -1,0 +1,35 @@
+.agents/skills/clinkstone-plugin/SKILL.md
+  s_ecab9522e2ebdc::t_2ad8c5193ce27c 1-87
+.claude/skills/clinkstone-plugin
+  s_ecab9522e2ebdc::t_5091c5de7f1afc 1
+.gitignore
+  s_ecab9522e2ebdc::t_bf1aeffaae06fb 4-5
+dev/README.md
+  s_ecab9522e2ebdc::t_2d395b83554f94 15,70
+dev/compose.yml
+  s_ecab9522e2ebdc::t_5c8278088f2bea 51,56,104
+dev/dashboard/main.mjs
+  s_ecab9522e2ebdc::t_b2eac9ca2df92a 64-65,83-84,89
+docs/native-plugins.md
+  s_ecab9522e2ebdc::t_ff5f9c56215124 5,23-25,31-33,47,63,128
+tools/build-sources
+  s_ecab9522e2ebdc::t_46cc910f60596b 3,5-6,8-12,15-18,20,22-27,30-31,33-34
+tools/dev
+  s_ecab9522e2ebdc::t_f54daf3b0616f2 31,41-49,57,64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7ee5c4224ac9f75c9dcf220588142d7f24620f55",
+  "prompts": {},
+  "sessions": {
+    "s_ecab9522e2ebdc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "535ede72-58b6-4903-8b33-99eb5f8c4abc",
+        "model": "unknown"
+      },
+      "human_author": "AGASSEAU Alexandre <alexandre.agasseau@youkyi.fr>"
+    }
+  }
+}
