@@ -70,6 +70,9 @@ pub struct Options {
     pub clients: Option<Vec<String>>,
     #[serde(alias = "client-options")]
     pub client_options: HashMap<String, ClientOptions>,
+    /// Tried after `clients`, to load and play videos only.
+    #[serde(alias = "backup-clients")]
+    pub backup_clients: Vec<String>,
     #[serde(alias = "youtubePlaylistLoadLimit")]
     pub playlist_load_limit: usize,
     pub pot: Option<Pot>,
@@ -93,6 +96,7 @@ impl Default for Options {
             allow_direct_playlist_ids: true,
             clients: None,
             client_options: HashMap::new(),
+            backup_clients: Vec::new(),
             playlist_load_limit: 6,
             pot: None,
             oauth: OAuth::default(),
@@ -103,15 +107,24 @@ impl Default for Options {
         }
     }
 }
-pub(super) const NAMES: [&str; 10] = [
+/// Profiles the plugin does not have. The first gives direct URLs without any script. The second
+/// needs seconds of isolated computation for its first video, so it comes last.
+pub const BACKUP: &[&str] = if clinkstone_js::AVAILABLE {
+    &["IOS_PRODUCER", "TV_SAMSUNG"]
+} else {
+    &["IOS_PRODUCER"]
+};
+pub(super) const NAMES: [&str; 12] = [
     "ANDROID",
     "ANDROID_MUSIC",
     "ANDROID_VR",
     "IOS",
+    "IOS_PRODUCER",
     "MUSIC",
     "MWEB",
     "TV",
     "TVHTML5_SIMPLY",
+    "TV_SAMSUNG",
     "WEB",
     "WEBEMBEDDED",
 ];
@@ -127,6 +140,11 @@ impl Profile {
             self.name,
             "TVHTML5_SIMPLY" | "MWEB" | "WEB" | "WEBEMBEDDED" | "TV"
         )
+    }
+    /// Its addresses go through the player script. The other profiles that depend on it also
+    /// require a proof that only a real browser can produce.
+    pub fn sealed(&self) -> bool {
+        self.name == "TV_SAMSUNG"
     }
     pub fn embedded(&self) -> bool {
         matches!(self.name, "WEBEMBEDDED" | "TVHTML5_SIMPLY")
@@ -154,7 +172,7 @@ impl Profile {
             "TV" => false,
             "TVHTML5_SIMPLY" => !list,
             "ANDROID_MUSIC" => !list || raw.contains("list=RD"),
-            "WEBEMBEDDED" => !list && !raw.starts_with("ytsearch:"),
+            "WEBEMBEDDED" | "IOS_PRODUCER" | "TV_SAMSUNG" => !list && !raw.starts_with("ytsearch:"),
             _ => true,
         }
     }
@@ -170,8 +188,18 @@ impl Options {
                 vec!["MUSIC", "ANDROID_VR", "WEB", "WEBEMBEDDED"]
             }
         };
-        let mut profiles = Vec::new();
-        for entry in names {
+        let mut profiles: Vec<Profile> = Vec::new();
+        let backup = self.backup_clients.iter().map(|s| (s.as_str(), true));
+        for (entry, backup) in names.into_iter().map(|s| (s, false)).chain(backup) {
+            // An operator who turned playback off everywhere does not want it back.
+            if backup
+                && (profiles.iter().any(|p| p.name == entry)
+                    || !profiles
+                        .iter()
+                        .any(|p| p.name != "MUSIC" && p.options.playback))
+            {
+                continue;
+            }
             let Some(name) = NAMES.into_iter().find(|&n| n == entry) else {
                 let entry = if entry.len() <= 64
                     && entry

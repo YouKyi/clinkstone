@@ -4,7 +4,7 @@ use rawzip::{CompressionMethod, ZipArchive};
 use sha2::{Digest, Sha256};
 use sources::{
     http, lavasrc, native,
-    youtube::{self, AccountOptions, OAuth, Options, Pot, RemoteCipher},
+    youtube::{self, AccountOptions, BACKUP, OAuth, Options, Pot, RemoteCipher},
 };
 use std::{
     fs,
@@ -517,6 +517,12 @@ impl Settings {
         if !clients.is_empty() || self.plugins["youtube"].get("clients").is_some() {
             options.clients = Some(clients);
         }
+        options.backup_clients = self.list("plugins.youtube.backupClients");
+        if options.backup_clients.is_empty()
+            && self.plugins["youtube"].get("backupClients").is_none()
+        {
+            options.backup_clients = BACKUP.iter().map(ToString::to_string).collect();
+        }
         // Spring keeps the case of the YAML keys, then binds their fields with the overrides.
         for layer in [&self.file, &self.environment, &self.args] {
             for key in layer.keys() {
@@ -710,6 +716,7 @@ plugins:
             && !options.allow_direct_playlist_ids
     );
     assert_eq!(options.clients.unwrap(), ["ANDROID_VR", "IOS"]);
+    assert_eq!(options.backup_clients, BACKUP);
     let vr = options.client_options["ANDROID_VR"];
     assert!(!vr.playback && !vr.video_loading && vr.searching);
     let ios = options.client_options["IOS"];

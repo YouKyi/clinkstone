@@ -627,6 +627,9 @@ mod tests {
             kind: PauseType::Fade,
             duration: 100,
         }));
+        // With an empty reserve, pausing or skipping is immediate: there is nothing to fade.
+        let full = || until(|| changing.status().buffered == 20);
+        full();
         changing.pause(true);
         for _ in 0..6 {
             read(&changing);
@@ -640,6 +643,7 @@ mod tests {
         changing
             .set_next(Some(crate::tests::track("next", 250)))
             .unwrap();
+        full();
         changing.skip_to_next(false).unwrap();
         until(|| changing.0.state().mix().is_some());
         for _ in 0..12 {

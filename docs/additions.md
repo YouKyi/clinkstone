@@ -79,6 +79,8 @@ No additional thread or periodic wake-up in the server.
 
 The [operations guide](operations.md#diagnose-a-silent-voice-channel) details on-demand diagnosis, the Opus bitrate, the JSON logs and the per-source proxies. Resume probes the old link left open with the same `User-Id` when the bot has enabled resume. After two seconds without a response, it keeps the players and the queue. On a grouped reconnection, four DAVE computations can run at once, without blocking the network waits. See [SES-007](inventory/10-server.md#4-sessions-and-resume).
 
+For YouTube, two profiles are tried after the configured ones, with no change to `application.yml`: `IOS_PRODUCER`, then `TV_SAMSUNG`, whose protected addresses go through an [isolated process](design.md#security). See the [profile table](../crates/sources/reference/youtube/README.md#configuring-the-profiles).
+
 [`tools/bench listen`](../README.md#hear-it-without-discord) plays
 a signal or a local file through the fake voice for listening. The `archive` target delivers
 the [Linux server and its systemd unit](operations.md#install-on-linux).

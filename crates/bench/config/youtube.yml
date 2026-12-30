@@ -19,3 +19,5 @@ plugins:
     allowDirectVideoIds: true
     allowDirectPlaylistIds: true
     clients: [TVHTML5_SIMPLY, MWEB, WEB, ANDROID_VR, WEBEMBEDDED, IOS, ANDROID_MUSIC, ANDROID]
+    # Unknown to the plugin: both sides must try the same profiles.
+    backupClients: []

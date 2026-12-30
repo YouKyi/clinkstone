@@ -21,3 +21,7 @@ dbg_macro = "warn"
 
 [patch.crates-io]
 openmls_rust_crypto = { path = "crates/openmls_rust_crypto" }
+
+# In development too, a player analysis must take seconds and not minutes.
+[profile.dev.package.rquickjs-sys]
+opt-level = 3

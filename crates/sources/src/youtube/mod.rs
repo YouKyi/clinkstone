@@ -1,5 +1,6 @@
 //! YouTube source, also usable as a built-in source.
 mod api;
+mod cipher;
 mod config;
 mod format;
 mod id;
@@ -23,7 +24,7 @@ use crate::{
     Item, LoadResult, Playback, Reference, Source, Track,
     http::{self, Client, Request, Response, header},
 };
-pub use config::{AccountOptions, ClientOptions, OAuth, Options, Pot, RemoteCipher};
+pub use config::{AccountOptions, BACKUP, ClientOptions, OAuth, Options, Pot, RemoteCipher};
 use config::{Data, Profile};
 use futures_util::future::BoxFuture;
 use id::Target;
@@ -138,6 +139,7 @@ struct Cache {
     visitor: Mutex<Option<(Instant, String)>>,
     version: Mutex<Option<Option<String>>>,
     timestamp: Mutex<Option<(Instant, Result<String, TrackError>)>>,
+    script: Mutex<Option<Arc<cipher::Script>>>,
     players: std::sync::Mutex<VecDeque<format::Cached>>,
 }
 
@@ -592,7 +594,7 @@ pub(crate) fn fuzz(kind: u8, data: &[u8]) {
                 }
                 _ => {
                     for itag in [None, Some(251)] {
-                        if let Ok(Some(f)) = format::choose(&DATA.api, &v, itag) {
+                        if let Ok(Some(f)) = format::choose(&DATA.api, &v, itag, true) {
                             assert!(format::media_url(f.url.as_str()).is_ok());
                             let _ = (f.expired(), f.live(false), f.compatible(&f));
                         }

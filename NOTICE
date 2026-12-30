@@ -26,6 +26,12 @@ The plugin engine uses wasmi, wasmi_core, wasmi_collections and wasmi_ir,
 Copyright (c) 2018-2024 Robin Freyler (tools/licenses/wasmi-MIT.txt), as well as
 wasmparser (tools/licenses/wasmparser-MIT.txt), under the MIT license.
 
+Protected YouTube addresses go through yt-dlp/ejs, unmodified and in the public domain (Unlicense),
+which contains astring, Copyright (c) 2015 David Bonnet, MIT license, and meriyah, Copyright (c)
+2019 and later, KFlash and others, ISC license (tools/licenses/ejs.txt). It is run by rquickjs,
+Copyright (c) 2020 Mees Delzenne and contributors (tools/licenses/rquickjs-MIT.txt), and QuickJS-ng,
+Copyright (c) 2017-2026 Fabrice Bellard and others, both under the MIT license.
+
 The -java image also provides unmodified Lavalink 4.3.0 (MIT, license above)
 and an Eclipse Temurin OpenJDK 17 runtime produced by jlink, under GPLv2
 with the Classpath exception. Java is a separately launched program and is

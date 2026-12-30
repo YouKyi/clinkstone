@@ -4,7 +4,7 @@ import ssl
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit, parse_qs
+from urllib.parse import urlencode, urlsplit, parse_qs
 
 PROD = ["TVHTML5_SIMPLY","MWEB","WEB","ANDROID_VR","WEBEMBEDDED","IOS","ANDROID_MUSIC","ANDROID"]
 ALL = PROD + ["MUSIC","TV"]
@@ -15,6 +15,17 @@ AAC = Path("tone.m4a")
 STATE = Path("active")
 HOSTS = ["youtubei.googleapis.com","www.youtube.com","music.youtube.com","rr.googlevideo.com","api.github.com","script.test","service.test"]
 COUNTS = {}
+OPENS = {}
+
+def sealed():
+    """Protected address, as only TV_SAMSUNG receives it. player.js knows how to restore it."""
+    url="https://rr.googlevideo.com/sealed?itag=251&expire=2100000000&n=cba-1"
+    fmt={"itag":251,"contentLength":str(WEBM.stat().st_size),"bitrate":128000,"mimeType":'audio/webm; codecs="opus"',
+         "signatureCipher":urlencode({"s":"==erutangisxx","sp":"sig","url":url})}
+    ad={"config":{"adPlacementConfig":{"kind":"AD_PLACEMENT_KIND_START"}},
+        "renderer":{"instreamVideoAdRenderer":{"playerVars":"a=b&length_seconds=1"}}}
+    return {"playabilityStatus":{"status":"OK"},"videoDetails":{"videoId":ID,"title":"Titre","author":"Auteur","lengthSeconds":"8"},
+            "streamingData":{"adaptiveFormats":[fmt]},"adPlacements":[{"adPlacementRenderer":ad}]}
 
 def label(s):
     return {"runs":[{"text":s},{"text":"ignoré"}]}
@@ -214,12 +225,23 @@ class Handler(BaseHTTPRequestHandler):
             if case=="badjs":
                 time.sleep(0.1)
                 return self.reply(b"!",200,"text/javascript")
+            if case=="sealed":return self.reply(Path("/src/player.js").read_bytes(),200,"text/javascript")
             return self.reply(b"var cfg={signatureTimestamp:20403};",200,"text/javascript")
         if path=="/watch_videos":
             if case=="noredirect":return self.reply({})
             return self.reply(b"",302,headers={"Location":"https://www.youtube.com/watch?v="+B+"&list=PLdemo"})
         if path=="/watch":return self.reply({})
         if path.endswith("/visitor_id"):return self.reply({"responseContext":{"visitorData":"visitor-fake"}})
+        if path=="/sealed":
+            valid=query.get("n")==["1-abc"] and query.get("sig")==["signature=="] and "s" not in query
+            if not valid or time.monotonic()<OPENS[label]+1:return self.reply(b"",403)
+            start,stop=map(int,query["range"][0].split("-"))
+            return self.reply(WEBM.read_bytes()[start:stop+1],200,"audio/webm")
+        if path.endswith("/player") and case=="sealed":
+            stamp=body["playbackContext"]["contentPlaybackContext"].get("signatureTimestamp") if "playbackContext" in body else None
+            if client!="TVHTML5" or stamp!="20802001":return self.reply(player(ID,client,"login",count))
+            OPENS[label]=time.monotonic()
+            return self.reply(sealed())
         if path.endswith("/player"):
             if case=="host-load" and client=="ANDROID_VR":
                 return self.reply({},429)

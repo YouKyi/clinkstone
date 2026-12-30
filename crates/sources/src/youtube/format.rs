@@ -2,6 +2,9 @@ use super::*;
 use http::data::{boolean, number, values};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+// Beyond that, the player would declare the track stuck anyway.
+const MAX_OPENING: f64 = 10.;
+
 pub(super) fn media_url(s: &str) -> Result<Url, TrackError> {
     Url::parse(s)
         .ok()
@@ -19,6 +22,7 @@ pub(super) struct Format {
     pub mime: String,
     pub itag: i64,
     pub size: Option<u64>,
+    pub seal: Option<cipher::Seal>,
     modified: Option<String>,
     rank: Option<usize>,
     bitrate: i64,
@@ -67,7 +71,10 @@ impl Format {
         (!self.drc || old.drc) && self.bitrate > old.bitrate
     }
     fn parse(api: &config::Api, v: &Value, live: bool) -> Option<Self> {
-        let url = media_url(v["url"].as_str()?).ok()?;
+        let (url, seal) = match v["url"].as_str() {
+            Some(url) => (media_url(url).ok()?, None),
+            None => sealed(v["signatureCipher"].as_str()?)?,
+        };
         let itag = number(&v["itag"], -1);
         let modified = v["lastModified"].as_str();
         if modified.is_some_and(|s| s.len() > 128) {
@@ -102,6 +109,7 @@ impl Format {
             mime,
             itag,
             size,
+            seal,
             rank,
             modified: modified.map(str::to_owned),
             bitrate: number(&v["bitrate"], -1),
@@ -111,10 +119,75 @@ impl Format {
         })
     }
 }
+fn sealed(text: &str) -> Option<(Url, Option<cipher::Seal>)> {
+    let (mut url, mut signature, mut name) = (None, None, None);
+    for (k, v) in url::form_urlencoded::parse(text.as_bytes()).take(8) {
+        match k.as_ref() {
+            "url" => url = media_url(&v).ok(),
+            "s" => signature = Some(v.into_owned()),
+            "sp" => name = Some(v.into_owned()),
+            _ => {}
+        }
+    }
+    let name = name.unwrap_or_else(|| "signature".into());
+    let valid = name.len() <= 16 && name.bytes().all(|b| b.is_ascii_lowercase());
+    let signature = signature.filter(|_| valid)?;
+    Some((url?, Some(cipher::Seal { name, signature })))
+}
+
+/// The audio server refuses a protected address until the ads that precede the video would be over.
+fn opening(v: &Value) -> Duration {
+    let mut renderers = Vec::new();
+    for item in values(&v["adPlacements"]).take(16) {
+        let item = &item["adPlacementRenderer"];
+        if item["config"]["adPlacementConfig"]["kind"] == "AD_PLACEMENT_KIND_START" {
+            renderers.push(&item["renderer"]);
+        }
+    }
+    for item in values(&v["adSlots"]).take(16) {
+        let item = &item["adSlotRenderer"];
+        if item["adSlotMetadata"]["triggerEvent"] != "SLOT_TRIGGER_EVENT_BEFORE_CONTENT" {
+            continue;
+        }
+        let layout = &item["fulfillmentContent"]["fulfilledLayout"]["playerBytesAdLayoutRenderer"]
+            ["renderingContent"];
+        renderers.push(layout);
+        let sequence = &layout["playerBytesSequentialLayoutRenderer"]["sequentialLayouts"];
+        for item in values(sequence).take(16) {
+            renderers.push(&item["playerBytesAdLayoutRenderer"]["renderingContent"]);
+        }
+    }
+    let total: f64 = renderers
+        .into_iter()
+        .filter_map(|v| {
+            let ad = &v["instreamVideoAdRenderer"];
+            let length = || {
+                let vars = ad["playerVars"].as_str()?;
+                url::form_urlencoded::parse(vars.as_bytes())
+                    .find(|(k, _)| k == "length_seconds")?
+                    .1
+                    .parse::<f64>()
+                    .ok()
+            };
+            match number(&ad["skipOffsetMilliseconds"], -1) {
+                -1 => length(),
+                ms => Some(ms as f64 / 1000.),
+            }
+        })
+        .filter(|s| s.is_finite() && *s > 0.)
+        .sum();
+    if total == 0. {
+        return Duration::ZERO;
+    }
+    // One second of margin: the server counts whole seconds.
+    Duration::from_secs_f64((total + 1.).min(MAX_OPENING))
+}
+
 pub(super) fn choose(
     api: &config::Api,
     v: &Value,
     itag: Option<i32>,
+    protected: bool,
 ) -> Result<Option<Format>, TrackError> {
     let live = boolean(&v["videoDetails"]["isLive"], false)
         || (v["playabilityStatus"]["status"] == "OK"
@@ -130,7 +203,8 @@ pub(super) fn choose(
         .chain(values(&data["adaptiveFormats"]))
         .take(1024)
     {
-        let Some(f) = Format::parse(api, item, live) else {
+        let Some(f) = Format::parse(api, item, live).filter(|f| protected || f.seal.is_none())
+        else {
             skipped = Some(number(&item["itag"], -1));
             continue;
         };
@@ -194,15 +268,33 @@ pub(super) fn track_token(user: Option<&Value>) -> bool {
 }
 
 impl Session {
+    pub async fn select(
+        self: &Arc<Self>,
+        p: &Profile,
+        v: &Value,
+        itag: Option<i32>,
+    ) -> Result<Option<Format>, TrackError> {
+        let ready = Instant::now() + opening(v);
+        let Some(mut format) = choose(&self.data.api, v, itag, p.sealed())? else {
+            return Ok(None);
+        };
+        if p.sealed() {
+            self.unseal(p, &mut format).await?;
+            tokio::time::sleep_until(ready).await;
+        }
+        Ok(Some(format))
+    }
     pub fn remember(&self, p: &Profile, id: &str, v: &Value, revision: u64) {
+        // A protected address is not usable as received.
         if !p.playable()
+            || p.sealed()
             || v["playabilityStatus"]["status"] != "OK"
             || revision != self.auth.revision.load(Ordering::SeqCst)
             || p.account().is_some() && revision != 0
         {
             return;
         }
-        let Ok(Some(format)) = choose(&self.data.api, v, None) else {
+        let Ok(Some(format)) = choose(&self.data.api, v, None, false) else {
             return;
         };
         let Some(expire) = format.expires() else {
@@ -251,5 +343,46 @@ impl Session {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .retain(|e| e.client != p.name || e.id != id);
+    }
+}
+
+#[test]
+fn opening_follows_the_ads_before_the_video() {
+    let ad = |vars: &str, skip: Value| json!({"instreamVideoAdRenderer":{"playerVars":vars,"skipOffsetMilliseconds":skip}});
+    let place = |kind: &str, ad: Value| {
+        json!({"adPlacementRenderer":{
+        "config":{"adPlacementConfig":{"kind":kind}},"renderer":ad}})
+    };
+    let start = "AD_PLACEMENT_KIND_START";
+    let slot = json!({"adSlotRenderer":{
+        "adSlotMetadata":{"triggerEvent":"SLOT_TRIGGER_EVENT_BEFORE_CONTENT"},
+        "fulfillmentContent":{"fulfilledLayout":{"playerBytesAdLayoutRenderer":{"renderingContent":{
+            "playerBytesSequentialLayoutRenderer":{"sequentialLayouts":[
+                {"playerBytesAdLayoutRenderer":{"renderingContent":ad("length_seconds=2", Value::Null)}}]}}}}}}});
+    for (v, ms) in [
+        (json!({}), 0),
+        (
+            json!({"adPlacements":[place(start, ad("a=1&length_seconds=6", Value::Null))]}),
+            7000,
+        ),
+        (
+            json!({"adPlacements":[place(start, ad("length_seconds=30", json!(1500)))]}),
+            2500,
+        ),
+        (
+            json!({"adPlacements":[place(start, ad("length_seconds=90", Value::Null))]}),
+            10_000,
+        ),
+        (
+            json!({"adPlacements":[place("AD_PLACEMENT_KIND_END", ad("length_seconds=6", Value::Null))]}),
+            0,
+        ),
+        (
+            json!({"adPlacements":[place(start, ad("length_seconds=NaN", Value::Null))]}),
+            0,
+        ),
+        (json!({"adSlots":[slot]}), 3000),
+    ] {
+        assert_eq!(opening(&v).as_millis(), ms, "{v}");
     }
 }

@@ -1,4 +1,4 @@
-use super::format::{Format, choose, media_url};
+use super::format::{Format, media_url};
 use super::*;
 use crate::{ByteSource, HttpInput, Interruption};
 use media::Block;
@@ -510,13 +510,13 @@ impl ByteSource for Stream {
 
 impl Session {
     async fn resolve_format(
-        &self,
+        self: &Arc<Self>,
         p: &Profile,
         id: &str,
         user: Option<&Value>,
     ) -> Result<Format, TrackError> {
         let value = self.player(p, id, true, user).await?;
-        choose(&self.data.api, &value, None)?.ok_or_else(not_playable)
+        self.select(p, &value, None).await?.ok_or_else(not_playable)
     }
 
     fn start(
@@ -743,14 +743,16 @@ impl YouTube {
             let data = &v["streamingData"];
             if !http::data::values(&data["formats"])
                 .chain(http::data::values(&data["adaptiveFormats"]))
-                .any(|v| v.get("url").is_some())
+                .any(|v| v.get("url").is_some() || p.sealed() && v.get("signatureCipher").is_some())
             {
                 p.counters.record(None, true);
                 continue;
             }
             found = true;
-            let Some(format) =
-                choose(&s.data.api, &v, itag).inspect_err(|e| p.counters.record(Some(e), false))?
+            let Some(format) = s
+                .select(p, &v, itag)
+                .await
+                .inspect_err(|e| p.counters.record(Some(e), false))?
             else {
                 p.counters.record(None, true);
                 continue;

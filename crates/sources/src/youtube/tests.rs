@@ -37,7 +37,7 @@ fn format_order_and_bounds() {
         (&dubbed, &aac, 140),
     ] {
         let v = json!({"streamingData":{"formats":[first],"adaptiveFormats":[second]}});
-        let f = format::choose(&api, &v, None)
+        let f = format::choose(&api, &v, None, false)
             .expect("format")
             .expect("audio");
         assert_eq!(f.itag, expected);
@@ -45,10 +45,10 @@ fn format_order_and_bounds() {
     let mut v = json!({"streamingData":{"formats":[opus]}});
     v["streamingData"]["formats"][0]["contentLength"] = Value::Null;
     assert!(
-        matches!(format::choose(&api,&v,None),Err(e) if e.message=="No supported audio streams available, available types: ")
+        matches!(format::choose(&api,&v,None,false),Err(e) if e.message=="No supported audio streams available, available types: ")
     );
     v["videoDetails"] = json!({"isLive":true});
-    assert!(matches!(format::choose(&api, &v, None), Ok(Some(_))));
+    assert!(matches!(format::choose(&api, &v, None, false), Ok(Some(_))));
     for url in [
         "http://rr.googlevideo.com/",
         "https://googlevideo.com.invalid/",
@@ -81,7 +81,7 @@ fn malformed_responses() {
             if let Ok(v) = serde_json::from_slice::<Value>(&bytes) {
                 valid += 1;
                 let _ = metadata::status(&v["playabilityStatus"], false);
-                let _ = format::choose(&api, &v, None);
+                let _ = format::choose(&api, &v, None, false);
                 for client in config::NAMES {
                     let x = Extract { client, art: true };
                     let _ = x.video(&v, video);
@@ -233,8 +233,54 @@ async fn existing_config_and_direct_playback() {
             .filter(|p| p.playable())
             .map(|p| p.name)
             .collect::<Vec<_>>(),
-        ["ANDROID", "ANDROID_MUSIC", "ANDROID_VR", "IOS"]
+        [
+            "ANDROID",
+            "ANDROID_MUSIC",
+            "ANDROID_VR",
+            "IOS",
+            "IOS_PRODUCER",
+            "TV_SAMSUNG"
+        ]
     );
+}
+
+#[test]
+fn backup_profiles_come_last_and_only_play_videos() {
+    let names = |clients: &[&str], playback| {
+        let clients: Vec<String> = clients.iter().map(|s| s.to_string()).collect();
+        Options {
+            client_options: clients
+                .iter()
+                .map(|n| {
+                    let options = ClientOptions {
+                        playback,
+                        ..Default::default()
+                    };
+                    (n.clone(), options)
+                })
+                .collect(),
+            clients: Some(clients),
+            backup_clients: BACKUP.iter().map(ToString::to_string).collect(),
+            ..Default::default()
+        }
+        .profiles()
+    };
+    let list = names(&["ANDROID_VR", "IOS"], true);
+    let order: Vec<_> = list.iter().map(|p| p.name).collect();
+    assert_eq!(order, ["ANDROID_VR", "IOS", "IOS_PRODUCER", "TV_SAMSUNG"]);
+    for backup in &list[2..] {
+        assert!(backup.playable() && backup.accepts("0123456789A"));
+        for raw in [
+            "ytsearch:a",
+            "ytmsearch:a",
+            "https://youtu.be/0123456789A?list=PL0",
+        ] {
+            assert!(!backup.accepts(raw), "{raw}");
+        }
+    }
+    assert_eq!(names(&["IOS_PRODUCER", "IOS"], true).len(), 3);
+    assert_eq!(names(&["IOS", "WEB"], false).len(), 2);
+    assert_eq!(names(&["MUSIC"], true).len(), 1);
 }
 
 #[tokio::test(start_paused = true)]

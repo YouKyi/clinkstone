@@ -274,6 +274,21 @@ async fn failures() {
         assert_eq!(first.await, second);
     }
 
+    {
+        // The direct profiles are refused. The address only works once restored, and after the ad.
+        let mut opts = options(&["ANDROID_VR", "IOS"]);
+        opts.backup_clients = youtube::BACKUP.iter().map(ToString::to_string).collect();
+        let y = youtube::new(fixture_client(), opts).await.expect("backup");
+        scenario("sealed");
+        for _ in 0..2 {
+            let (first, _, data) = play(y.clone(), track(&y).await, None, 600)
+                .await
+                .expect("protected address");
+            assert!(data == reference, "protected address");
+            assert!(first > 1_000_000_000, "{first}");
+        }
+    }
+
     async fn pair() -> YouTube {
         let mut opts = options(&["ANDROID_VR", "IOS"]);
         opts.directory = Some(directory());

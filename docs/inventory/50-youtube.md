@@ -429,7 +429,9 @@ A live stream is read as MP4 AAC segments, requested one by one on the URL of th
 
 YouTube protects its audio URLs in two ways: a signature to transform (`s`), without which the URL is rejected, and an `n` parameter to transform, without which the bitrate is throttled. Both functions are in the player script, which changes several times a week (frequency NOT CHECKED). The plugin cuts them out of it with regular expressions and runs them with Rhino, without isolation.
 
-**In our server, no JavaScript is executed.** Only direct URLs are read. A format that requires a signature or a computation is discarded and the next client is tried. `remoteCipher.url` is ignored with a warning. Lines YT-338 to YT-364, which described the plugin's method, are not ported and have been removed.
+**In our server, the profiles of the plugin only read direct URLs.** For them, a format that requires a signature or a computation is discarded and the next client is tried. `remoteCipher.url` is ignored with a warning. Lines YT-338 to YT-364, which described the plugin's method, are not ported and have been removed.
+
+One profile of ours, `TV_SAMSUNG`, reads protected URLs when everything else has failed. It does not use the plugin's method: `yt-dlp/ejs` finds the two functions, in an isolated process ([details](../../crates/sources/reference/youtube/README.md#protected-addresses)).
 
 ### 7.1 Getting the script
 
@@ -600,6 +602,14 @@ The source alone does not settle them. Each one is resolved on the reference, wi
 | `ANDROID_MUSIC` | loading rejected |
 
 With the list of attempts, the plugin therefore reads through `IOS` alone.
+
+**December 30, 2026, three profiles the plugin does not have.** Same videos, home connection, no account. The plugin and ours still read through `IOS` alone.
+
+| Profile | Result |
+|---|---|
+| `IOS_PRODUCER` 0.147.945 | 8 starts out of 8 in our server, first packet in 44 to 167 ms. AAC (`itag` 140). Added as a backup, tried after the configured profiles (`backupClients`) |
+| `TV_SAMSUNG` 5.20260707 | 8 starts out of 8 in our server, in Opus (`itag` 251). The address is not signed that day, but its `n` parameter has to be transformed. First packet in 7.2 to 7.3 s: YouTube announces a 6 s ad and refuses the address before its end. Last backup |
+| `VISIONOS` 1.02 | Opus, but 0 starts out of 8 in our server. With the requests of yt-dlp 2026.12.12, 3 URLs out of 6 rejected on the first byte. Still discarded |
 
 **VISIONOS 1.02, December 27, 2026, discarded.** Throwaway copy of `real --long`, LibriVox books, anonymous visitor, without account or attestation. On the test machine, both initial openings gave HTTP 302 then 200 on the `0-11862014` request. First packets at 246.7 and 275.3 ms. Command interrupted at 50 s, compilation included, before the seek. In the long check requested afterwards on the first book, visitor and player HTTP 200, same audio range HTTP 302 then 403, same rejection after the single automatic retry. `LoadFailed` at 0 ms, no audio byte read, zero packets, zero missed frames. No format played, no seek possible. Stopped without retesting the second book. No profile added.
 

@@ -197,7 +197,7 @@ async fn public_book() {
 }
 
 /// Real starts, source kept from one track to the next as in production.
-/// YT_REAL_IDS: free videos, separated by commas.
+/// YT_REAL_IDS: free videos, separated by commas. YT_REAL_CLIENTS: a single list of profiles instead of the two below.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "Deliberate public access through reference/youtube/real"]
 async fn public_starts() {
@@ -206,11 +206,22 @@ async fn public_starts() {
     }
     let ids = std::env::var("YT_REAL_IDS").unwrap_or_else(|_| BOOK.into());
     let ids: Vec<_> = ids.split(',').collect();
-    for (label, clients) in [("IOS", &["IOS"][..]), ("PROD", &PRODUCTION)] {
+    let only = std::env::var("YT_REAL_CLIENTS").ok();
+    let sets = match only.as_deref() {
+        Some(list) => vec![(list, list.split(',').collect())],
+        None => vec![("IOS", vec!["IOS"]), ("PROD", PRODUCTION.to_vec())],
+    };
+    for (label, clients) in sets {
         let y = new(
             Client::new(crate::tls_roots().expect("CA"), Default::default()),
             Options {
                 clients: Some(clients.iter().map(|s| s.to_string()).collect()),
+                // An explicit list is tried alone: a backup would hide its failures.
+                backup_clients: BACKUP
+                    .iter()
+                    .filter(|_| only.is_none())
+                    .map(ToString::to_string)
+                    .collect(),
                 ..Default::default()
             },
         )

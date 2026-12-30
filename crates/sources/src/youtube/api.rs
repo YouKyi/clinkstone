@@ -237,6 +237,9 @@ impl Session {
         result
     }
     async fn fetch_timestamp(&self, p: &Profile) -> Result<String, TrackError> {
+        Ok(self.fetch_script(p).await?.1)
+    }
+    pub async fn fetch_script(&self, p: &Profile) -> Result<(String, String), TrackError> {
         const CIPHER: &str = "dev.lavalink.youtube.cipher.LocalSignatureCipherManager";
         let api = &self.data.api;
         let mut req = self.request(&api.embed)?;
@@ -271,11 +274,12 @@ impl Session {
             )).because(Reason::http(response.status)));
         }
         let code = response.bytes(8 << 20).await.map_err(connection)?;
-        let script = std::str::from_utf8(&code).map_err(|_| fail("Invalid player script"))?;
-        public_timestamp(script).map(str::to_owned).ok_or_else(|| {
+        let script = String::from_utf8(code).map_err(|_| fail("Invalid player script"))?;
+        let stamp = public_timestamp(&script).map(str::to_owned).ok_or_else(|| {
             tracing::error!(target: CIPHER, "Problematic YouTube player script <redacted> detected (issue detected with script: must find timestamp). (Source version: {VERSION})");
             fail("Must find timestamp from script: <redacted>")
-        })
+        })?;
+        Ok((script, stamp))
     }
 
     pub async fn body(&self, p: &Profile) -> Result<Value, TrackError> {
@@ -411,6 +415,9 @@ impl Session {
             if p.script() {
                 body["playbackContext"]["contentPlaybackContext"]["signatureTimestamp"] =
                     Value::String(self.timestamp(p).await?);
+            } else if p.sealed() {
+                body["playbackContext"]["contentPlaybackContext"]["signatureTimestamp"] =
+                    Value::String(self.script(p).await?.stamp.clone());
             }
             let token = match p.account() {
                 Some(account) => self.authorization(account, user).await,

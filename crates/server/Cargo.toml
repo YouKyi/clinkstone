@@ -24,6 +24,7 @@ subtle = "2.6"
 serde-saphyr = { version = "3", default-features = false, features = ["deserialize"] }
 form_urlencoded = "1.2"
 percent-encoding = "2"
+clinkstone-js = { path = "../clinkstone-js" }
 track = { path = "../track" }
 sources = { path = "../sources" }
 player = { path = "../player" }

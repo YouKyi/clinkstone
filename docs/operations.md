@@ -413,6 +413,14 @@ A fallback profile that fails to load the track details is set aside for this dr
 
 After a bot outage, reconnect the session with its identifier before expiry if `resuming` was enabled. After `ready`, the pending messages are sent in order, then positions are refreshed. A message accepted by the socket but lost on the way stays undetectable. Read the players again over REST after reconnecting to resync the bot. Without resume, the session and its voice connections are destroyed. Delete players abandoned on pause, because they are no longer cleaned up after one minute.
 
+### YouTube's last resort
+
+`TV_SAMSUNG` is only used when every other YouTube profile has failed. The first track then runs the player script in an isolated process: 6 to 9 s of processor time and 190 to 240 MiB of memory, measured on December 30, 2026 with two real scripts. The memory is given back at the end. The following tracks take less than half a second of computation. In any case, the sound only starts after the ad announced by YouTube, about 7 s that day.
+
+The process has the lowest priority. With a single processor, it also pauses regularly to let the audio through. Under `--cpus 1 --memory 768m`, 50 Opus channels and 20 AAC channels played during a complete analysis with no missed or late frame. Close to the capacity of the machine, frames can be late.
+
+With a container limited to 256 MiB, the analysis succeeded. At 128 MiB, the system stopped it and the server went on: only this profile was unavailable. `plugins.youtube.backupClients: [IOS_PRODUCER]` removes it. If the system refuses the isolation (`seccomp`), the first analysis logs one warning and the profile is skipped. The script is never run without isolation.
+
 ## Detect a source failure
 
 From the bot's machine, with its `application.yml`, its variables and the same binary or the same image, pick the matching command.

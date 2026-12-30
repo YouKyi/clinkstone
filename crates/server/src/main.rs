@@ -135,6 +135,7 @@ impl App {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     #[cfg(target_os = "linux")]
     hardening::protect_memory()?;
+    clinkstone_js::run_if_child();
     #[cfg(all(feature = "java", target_os = "linux"))]
     if std::env::args_os()
         .nth(1)

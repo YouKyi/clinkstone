@@ -171,6 +171,10 @@ impl Audio {
                                     .map(String::from)
                                     .into(),
                             ),
+                            backup_clients: youtube::BACKUP
+                                .iter()
+                                .map(ToString::to_string)
+                                .collect(),
                             ..Default::default()
                         },
                     )

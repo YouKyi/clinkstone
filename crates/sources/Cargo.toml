@@ -16,6 +16,7 @@ lavasrc-tests = []
 workspace = true
 
 [dependencies]
+clinkstone-js = { path = "../clinkstone-js" }
 media = { path = "../media", default-features = false }
 track = { path = "../track" }
 async-compression = { version = "0.4", features = ["tokio", "gzip", "deflate", "zlib"] }
@@ -44,5 +45,6 @@ webpki-roots = "1"
 [dev-dependencies]
 davey = "0.2.1"
 opus = "0.4"
+sha2 = "0.10"
 player = { path = "../player" }
 tokio = { version = "1", features = ["test-util"] }

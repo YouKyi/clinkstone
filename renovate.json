@@ -155,7 +155,7 @@
       ],
       "groupName": "upstream ejs",
       "prBodyNotes": [
-        "Before merging, prepare a copy of the bench with the proposed reference and check its digests. Compare with `crates/sources/reference/youtube/check && crates/sources/reference/youtube/real`."
+        "In `crates/sources/src/youtube/data/ejs`, replace the two files with those of the release and update `SHA256SUMS`. Then run the `youtube::cipher` tests, `crates/sources/reference/youtube/check` and `crates/sources/reference/youtube/real`."
       ]
     },
     {

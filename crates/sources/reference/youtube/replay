@@ -44,5 +44,5 @@ docker exec "$site" timeout 150 /jre/bin/java -Xmx320m -XX:ActiveProcessorCount=
 }
 echo 'Reference finished'
 LVRS_CPUS=1 LVRS_DOCKER="--name $prefix-rust --network container:$site -v $work:/work -e SSL_CERT_FILE=/work/ca.pem" \
-        tools/cargo test --release --offline --locked -p sources --features youtube-tests --lib youtube:: -- --include-ignored --skip youtube::real:: --nocapture
+        tools/cargo test --release --offline --locked -p sources --features youtube-tests --lib youtube:: -- --include-ignored --skip youtube::real:: --skip youtube::outage:: --skip real_players --nocapture
 docker exec "$site" timeout 15 python3 -B /src/compare.py

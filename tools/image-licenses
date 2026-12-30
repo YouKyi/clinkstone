@@ -17,7 +17,7 @@ while read -r name version rest; do
     find "$crate" -type f \( -iname 'license*' -o -iname 'licence*' -o -iname 'notice*' -o -iname 'copying*' \) > /tmp/notices
     # The MIT texts missing from the archives are provided in licenses and tools/licenses.
     case "$name" in
-        openmls|openmls_basic_credential|openmls_memory_storage|openmls_traits|davey) ;;
+        rquickjs-core|openmls|openmls_basic_credential|openmls_memory_storage|openmls_traits|davey) ;;
         wasmi|wasmi_collections|wasmi_core|wasmi_ir|wasmparser) ;;
         *) test -s /tmp/notices || { echo "License missing for $crate" >&2; exit 1; } ;;
     esac

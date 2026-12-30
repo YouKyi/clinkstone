@@ -22,6 +22,7 @@ A JVM is only used for a JAR that has no Rust version, and only for that JAR's t
 ```text
 crates/track         shared types: track, information, errors, encoded form
 crates/media         containers and codecs: from bytes to decoded sound
+crates/clinkstone-js isolated process for the YouTube player script
 crates/player        player: resampling, filters, volume, Opus encoding, buffer, events
 crates/sources       protected HTTP client, http, local, soundcloud, youtube, then the others
 crates/voice         Discord voice connection: gateway v8, UDP, encryption, DAVE, pacing
@@ -108,7 +109,7 @@ A fourth path is for contributors: the native `.wasm` plugin, isolated and witho
 
 - **Password** compared in constant time. **Inputs** bounded everywhere: bodies, headers, identifiers, lists, frames, redirects, segments.
 - **Internal network.** A single HTTP client for all URLs coming from a client or a page. It resolves the name, rejects private, local, link-local and reserved addresses, and connects to the verified address. Each redirect and each playlist entry goes through this check again. An explicit list of allowed internal hosts is possible, empty by default. This is a deliberate difference from Lavalink, which accepts everything.
-- **JavaScript.** No script is executed. YouTube URLs that require one are discarded.
+- **JavaScript.** A script only runs for a protected YouTube address, once every direct profile has failed. The server starts itself again as a separate process, with an empty environment, and gives it the script on its standard input. Before reading it, this process closes everything except memory, time and its two pipes (`seccomp`, closed list): no file, no network, no other process or thread. Memory, processor time, duration and sizes are bounded. One computation runs at a time. If the isolation cannot be installed, nothing is executed. The answer is only accepted as two parameters of an address on `googlevideo.com`. The engine is QuickJS-ng through `rquickjs`; the script that finds the functions is `yt-dlp/ejs`, unmodified.
 - **`unsafe`** forbidden in our crates (`forbid`), except in `plugins/sdk/src/lib.rs`. This file declares the WebAssembly symbols and passes slices to the host during a call. It runs only in the guest module. The server checks bounds before each copy and never links the SDK. Some dependencies also use `unsafe`, notably libopus, cryptography and the runtime.
 - **JAR.** Third-party code runs in it. It is in its own container, without access to our password, and is never exposed.
 - **Fuzzing** of every parser for containers, codecs, playlists, encoded tracks and voice messages.
@@ -157,7 +158,7 @@ The tools are built and tried locally. Putting them into service requires a remo
 
 ## Real risks
 
-1. **YouTube changes without warning.** This is the main maintenance cost, and it will never stop. Clients and versions are in replaceable files, not in the code. As of December 26, 2026, the original plugin and ours read a whole track only through the `IOS` profile: if YouTube closes it, another way in is needed. Protected URLs (`s` and `n`) are not read.
+1. **YouTube changes without warning.** This is the main maintenance cost, and it will never stop. Clients and versions are in replaceable files, not in the code. As of December 26, 2026, the original plugin and ours read a whole track only through the `IOS` profile: if YouTube closes it, `IOS_PRODUCER` takes over since December 30 (AAC, no script), then `TV_SAMSUNG` (Opus, protected addresses). The latter depends on `yt-dlp/ejs`, followed by Renovate.
 2. **DAVE.** `davey` is young and independent from Discord. A fake server does not prove everything: a real test is necessary before any production rollout. A first short test succeeded on December 29, 2026 ([final measurements](measurements/final.md#first-trial-on-a-real-discord)).
 3. **Compatibility in the details.** Bots classify failures using the text of errors. lavaplayer's texts are part of the interface.
 4. **Young codecs.** See above: trial and fuzzing before choosing.

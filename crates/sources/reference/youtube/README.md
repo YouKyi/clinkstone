@@ -1,6 +1,6 @@
-# YouTube with direct audio URLs
+# YouTube
 
-The `youtube` source loads videos, `ytsearch:` and `ytmsearch:` results, playlists and mixes. It reads the direct audio URLs that YouTube accepts, including segmented MP4 live streams. It runs no JavaScript. It transforms neither `s` nor `n` and calls no deciphering service. A successful metadata response therefore does not guarantee that the audio server will accept the URL.
+The `youtube` source loads videos, `ytsearch:` and `ytmsearch:` results, playlists and mixes. It reads the direct audio URLs that YouTube accepts, including segmented MP4 live streams. Protected addresses are a [last resort](#protected-addresses). It calls no deciphering service. A successful metadata response therefore does not guarantee that the audio server will accept the URL.
 
 The reference combines Lavalink 4.3.0, lavaplayer 2.2.7 and `youtube-plugin` at commit `7e11ffa8`. Six fixes from the plugin, tracked up to `cf4e0c0`, are carried over below. The bench checks the version and the digest of the JAR it runs.
 
@@ -36,6 +36,8 @@ plugins:
 |---|---|---|
 | `ANDROID_VR`, `IOS`, `ANDROID` | Videos, searches, lists and mixes | Direct URL |
 | `ANDROID_MUSIC` | Videos, searches and mixes | Direct URL |
+| `IOS_PRODUCER` | Videos without `list=` | Direct URL, AAC only |
+| `TV_SAMSUNG` | Videos without `list=` | [Protected address](#protected-addresses) |
 | `MWEB`, `WEB` | Videos, searches, lists and mixes | No |
 | `TVHTML5_SIMPLY` | Videos and searches without `list=` | No |
 | `WEBEMBEDDED` | Videos without `list=` | No |
@@ -44,9 +46,23 @@ plugins:
 
 For a single video, the source first tries the available players, then the recently rejected players, then the metadata profiles. Each group keeps its relative order. The list above starts with `TVHTML5_SIMPLY` for a search and with `ANDROID_VR` for a video at startup. The source keeps the configured order in the diagnostics even if the attempts change order. It stops the attempts on a private video. An empty search moves on to the next profile and stays empty if none finds a track, even after an incident on another profile.
 
-Without `clients`, the profiles are `MUSIC, ANDROID_VR, WEB, WEBEMBEDDED`, with no artwork. For music search with an explicit list, add `MUSIC`. For each explicit profile, `clientOptions.<profile>` accepts `playback`, `videoLoading`, `playlistLoading` and `searching`, all true by default. These options can disable a capability. They do not make playable a profile that requires a transformation. If the list allows no playback, a warning names the four direct profiles to add.
+The server adds `IOS_PRODUCER` then `TV_SAMSUNG`, which the plugin does not have, after the configured profiles, so that a video keeps a way in if YouTube closes `IOS`. They are only tried once the others have failed. `plugins.youtube.backupClients` replaces this list, and `[]` empties it. They are not added when playback is disabled on every profile. ARMv7 only has `IOS_PRODUCER`.
+
+Without `clients`, the profiles are `MUSIC, ANDROID_VR, WEB, WEBEMBEDDED`, with no artwork. For music search with an explicit list, add `MUSIC`. For each explicit profile, `clientOptions.<profile>` accepts `playback`, `videoLoading`, `playlistLoading` and `searching`, all true by default. These options can disable a capability. They do not make playable a profile of the plugin that requires a transformation. If the list allows no playback, a warning names the four direct profiles to add.
 
 The `frameBufferDurationMs` field sets the playback reserve of `HttpInput` (5,000 ms by default). The `scriptHosts` field limits the HTTPS hosts allowed for the timestamp lookup, redirects included. Its default value is `[www.youtube.com]`. The HTTP client's internal network check stays active.
+
+### Protected addresses
+
+YouTube scrambles the signature (`s`) and the `n` parameter of some addresses. Only its player script knows how to restore them. For `TV_SAMSUNG`:
+
+1. The server downloads the script named by the `/embed/` page, from the hosts of `scriptHosts` (8 MiB at most), and sends its timestamp with the request.
+2. An [isolated process](../../../../docs/design.md#security) runs [`yt-dlp/ejs`](../../src/youtube/data/ejs/) on it. The first video pays for the complete analysis. The result stays in memory, about 4 MiB, for the life of the script (`scriptSeconds`, one day). The following videos only need a short computation.
+3. The restored address is checked again, then opened once the ads announced by YouTube would be over, 10 s at most. The audio server refuses it before. The analysis runs during this wait.
+
+If the first track is stopped, the analysis goes on for the next one. A script that cannot be solved is not analyzed again for ten minutes. Without this profile being used, there is no process, no script and no memory.
+
+To update `ejs`, replace the two files, then `SHA256SUMS` and `crates/bench/upstream.txt`. A test compares them. Another test checks the answers on real players, which are not in the repository: give their directory in `LVRS_PLAYERS`, with the answers of another engine in `expected.json`.
 
 ### Data and accounts
 
