@@ -10,7 +10,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: Version or commit, and how you installed it.
+      description: Output of `clinkstone --version`, and how you installed it.
       placeholder: 1.2.3, image ghcr.io, linux/amd64
     validations:
       required: true

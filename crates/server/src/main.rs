@@ -151,7 +151,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         use std::io::Write;
         let _ = writeln!(
             std::io::stdout(),
-            "Version:        {}\nJVM:            rust {}\nLavaplayer      {}",
+            "Clinkstone:     {}\nVersion:        {}\nJVM:            rust {}\nLavaplayer      {}",
+            env!("CARGO_PKG_VERSION"),
             stats::VERSION,
             env!("COMPILER"),
             stats::PLAYER_VERSION

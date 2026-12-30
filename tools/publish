@@ -5,6 +5,7 @@ set -eu
 cd "$(git rev-parse --show-toplevel)"
 image=${2:?image name}
 version=${3:?version}
+grep -Fqx "version = \"$version\"" Cargo.toml || { echo "Cargo.toml does not declare version $version." >&2; exit 1; }
 # Without HE-AAC, still covered by patents in the United States. The -java image is not published.
 build() {
     docker buildx build --build-arg LVRS_FEATURES= \
@@ -22,7 +23,7 @@ case "$1" in
     push)
         meta=$(mktemp)
         trap 'rm -f "$meta"' EXIT
-        build --platform linux/amd64,linux/arm64 --push --metadata-file "$meta" -t "$image:$version" -t "$image:latest" >&2
+        build --platform linux/amd64,linux/arm64 --push --metadata-file "$meta" -t "$image:$version" -t "$image:${version%%.*}" -t "$image:latest" >&2
         # Only output: the digest to attest.
         jq -er '."containerimage.digest"' "$meta" ;;
     *) exit 2 ;;

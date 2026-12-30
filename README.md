@@ -24,23 +24,22 @@ Medians on a shared server, simulated Discord, three runs for Lavalink and two f
 
 ## Status
 
-Young. Behavior is compared with the real Lavalink by an automated bench, but the server has only been tried briefly on the real Discord, with one voice channel. Try it next to your current Lavalink before you switch.
+Version 1.0 is the first release. Behavior is compared with the real Lavalink by an automated bench, but the server has only been tried briefly on the real Discord, with one voice channel. Try it next to your current Lavalink before you switch.
 
 ## Quick start
 
-You need Docker with BuildKit. The first build compiles everything and takes a while.
+You need Docker, on AMD64 or ARM64.
 
 ```sh
-docker build -t clinkstone .
 export LAVALINK_SERVER_PASSWORD="$(openssl rand -hex 32)"
 docker run -d --name clinkstone --read-only --cap-drop ALL --security-opt no-new-privileges \
-  --memory 768m --cpus 1 -p 127.0.0.1:2333:2333 -e LAVALINK_SERVER_PASSWORD clinkstone
+  --memory 768m --cpus 1 -p 127.0.0.1:2333:2333 -e LAVALINK_SERVER_PASSWORD ghcr.io/youkyi/clinkstone:1
 docker exec clinkstone clinkstone check
 ```
 
 Point your bot at `127.0.0.1:2333`, without TLS, with the same password. An existing Lavalink `application.yml` can be mounted at `/opt/Lavalink/application.yml`. The server refuses to start if it declares a Java plugin it does not know.
 
-The image leaves out the HE-AAC decoder, still covered by patents in the United States until late 2027. Only AAC+ web radios are affected: they play with a duller sound. To include it, build with `--build-arg LVRS_FEATURES=he-aac`.
+The image leaves out the HE-AAC decoder, still covered by patents in the United States until late 2027. Only AAC+ web radios are affected: they play with a duller sound. To include it, build the image yourself, with BuildKit: `docker build --build-arg LVRS_FEATURES=he-aac -t clinkstone .`
 
 `docker exec clinkstone clinkstone check youtube soundcloud` tells you whether these sites answer from your address.
 
@@ -57,7 +56,7 @@ The image leaves out the HE-AAC decoder, still covered by patents in the United 
 With Docker, Buildx, Git, OpenSSL, `shasum` and `ffplay` (FFmpeg), turn your volume down a little and run this from the root of the repository.
 
 ```sh
-export LVRS_IMAGE=clinkstone
+export LVRS_IMAGE=ghcr.io/youkyi/clinkstone:1
 tools/bench listen | ffplay -v error -nodisp -autoexit -f s16le -ar 48000 -ch_layout stereo -i -
 ```
 
@@ -66,7 +65,7 @@ You should hear a note. `tools/bench listen "/path/to/my song.mp3"` plays the st
 ## Operate
 
 - [Install without Docker](docs/operations.md#install-on-linux) on Linux, with systemd.
-- [Size your server](docs/operations.md#how-many-voice-channels): `docker run --rm --network none --cpus 1 --memory 768m clinkstone bench` measures local playback, without Discord.
+- [Size your server](docs/operations.md#how-many-voice-channels): `docker run --rm --network none --cpus 1 --memory 768m ghcr.io/youkyi/clinkstone:1 bench` measures local playback, without Discord.
 - [Monitor](docs/operations.md#detect-a-source-failure) with `healthcheck` for the port, `check` for the installation, Prometheus and JSON logs. [Diagnose a silent voice channel](docs/operations.md#diagnose-a-silent-voice-channel).
 - [Resume playback and change servers](examples/shoukaku/README.md) with Shoukaku. The server can [recover after a dropped connection](docs/operations.md#when-a-source-drops) and [crossfade between tracks](docs/additions.md#transitions).
 - Keep `soundcloudFilterOutPreviewTracks: true` from the [sample `application.yml`](tools/application.yml) to skip the 30-second previews SoundCloud may return.

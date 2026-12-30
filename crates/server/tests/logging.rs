@@ -2,9 +2,10 @@
 use std::{
     fs::{self, File},
     io::{Read, Write},
-    net::{SocketAddr, TcpListener, TcpStream},
+    net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream},
     path::PathBuf,
     process::{Child, Command, Stdio},
+    sync::atomic::{AtomicU8, Ordering},
     thread,
     time::{Duration, Instant},
 };
@@ -19,11 +20,14 @@ impl Server {
     fn start(case: &str, options: &str, pipe: bool) -> Self {
         let dir = std::env::temp_dir().join(format!("lvrs-test-{}-{case}", std::process::id()));
         fs::create_dir_all(&dir).expect("creating the test directory");
-        let addr = TcpListener::bind("127.0.0.1:0")
+        // An address per server: another test can take the port freed here before the server opens it.
+        static NEXT: AtomicU8 = AtomicU8::new(1);
+        let ip = Ipv4Addr::new(127, 0, 1, NEXT.fetch_add(1, Ordering::Relaxed));
+        let addr = TcpListener::bind((ip, 0))
             .expect("port local")
             .local_addr()
             .expect("local address");
-        fs::write(dir.join("application.yml"),format!("server.port: {}\nserver.address: 127.0.0.1\nlavalink.server.password: {PASSWORD}\n{options}\n",addr.port())).expect("test configuration");
+        fs::write(dir.join("application.yml"),format!("server.port: {}\nserver.address: {ip}\nlavalink.server.password: {PASSWORD}\n{options}\n",addr.port())).expect("test configuration");
         let stdout = if pipe {
             Stdio::piped()
         } else {
@@ -148,12 +152,12 @@ fn healthcheck_uses_the_configured_listener() {
         .env_clear()
         .arg("healthcheck");
     let out = check.output().unwrap();
-    assert!(out.status.success());
-    assert!(out.stdout.is_empty() && out.stderr.is_empty());
+    assert!(out.status.success(), "{out:?}");
+    assert!(out.stdout.is_empty() && out.stderr.is_empty(), "{out:?}");
     server.stop();
     let out = check.output().unwrap();
     assert_eq!(out.status.code(), Some(1));
-    assert!(out.stdout.is_empty() && out.stderr.is_empty());
+    assert!(out.stdout.is_empty() && out.stderr.is_empty(), "{out:?}");
 }
 
 #[test]
