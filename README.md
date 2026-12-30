@@ -1,5 +1,7 @@
 # Clinkstone
 
+[![Plumber Score](https://score.getplumber.io/github.com/YouKyi/clinkstone.svg)](https://score.getplumber.io/github.com/YouKyi/clinkstone)
+
 A Lavalink-compatible audio server for Discord bots, written in Rust. It speaks the same REST v4 and WebSocket API as Lavalink 4.3.0. Your bot keeps its Lavalink client. No JVM in the audio path.
 
 Clinkstone is a volcanic rock that rings when you strike it. Independent project, not affiliated with the Lavalink team.
