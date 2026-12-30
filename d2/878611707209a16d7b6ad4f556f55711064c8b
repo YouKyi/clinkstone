@@ -1,0 +1,101 @@
+Cargo.lock
+  s_52eb5ca02d55d1::t_7892514c7757ae 91-96,306,336-346,1179-1183,2170-2197,2335-2343,2518,2535
+Cargo.toml
+  s_52eb5ca02d55d1::t_b9d09bd91d61b2 24-27
+NOTICE
+  s_52eb5ca02d55d1::t_37612656c39b42 29-34
+crates/bench/config/youtube.yml
+  s_52eb5ca02d55d1::t_b9e92b97e5d77e 22-23
+crates/clinkstone-js/Cargo.toml
+  s_52eb5ca02d55d1::t_398d1cdf786b6c 1-22
+crates/clinkstone-js/src/engine.rs
+  s_52eb5ca02d55d1::t_73b1b507be17ca 1-35
+crates/clinkstone-js/src/jail.rs
+  s_52eb5ca02d55d1::t_e1a8679e7338be 1-74
+crates/clinkstone-js/src/lib.rs
+  s_52eb5ca02d55d1::t_3a7c2ef00bbed9 1-26
+crates/clinkstone-js/src/process.rs
+  s_52eb5ca02d55d1::t_fbabe404d44a42 1-136
+crates/clinkstone-js/tests/isolation.rs
+  s_52eb5ca02d55d1::t_cd7ac0fe406587 1-101
+crates/player/src/worker/radio.rs
+  s_52eb5ca02d55d1::t_a82e46a4d0a8ba 630-632,646
+crates/server/Cargo.toml
+  s_52eb5ca02d55d1::t_f2b4aecc3bb2c1 27
+crates/server/src/audio.rs
+  s_52eb5ca02d55d1::t_81290834bcef3e 174-177
+crates/server/src/config/plugins.rs
+  s_52eb5ca02d55d1::t_00684f8dfecc7c 7,520-525,719
+crates/server/src/main.rs
+  s_52eb5ca02d55d1::t_2145d1b4f32c80 138
+crates/sources/Cargo.toml
+  s_52eb5ca02d55d1::t_ba04c195291093 19,48
+crates/sources/reference/youtube/README.md
+  s_52eb5ca02d55d1::t_53ec10c2f995e0 1,3,39-40,49-51,55-66
+crates/sources/reference/youtube/fake.py
+  s_52eb5ca02d55d1::t_d19f732290de7b 7,18-28,228,235-244
+crates/sources/reference/youtube/player.js
+  s_52eb5ca02d55d1::t_ba9cec406f54b1 1-27
+crates/sources/reference/youtube/real.rs
+  s_52eb5ca02d55d1::t_e214fdb8d2fea5 200,209-214,219-224
+crates/sources/reference/youtube/replay
+  s_52eb5ca02d55d1::t_7758d46350f823 47
+crates/sources/reference/youtube/run.rs
+  s_52eb5ca02d55d1::t_9b64f98220abae 277-291
+crates/sources/src/youtube/api.rs
+  s_52eb5ca02d55d1::t_d328ad89fdf6dc 240-242,277-278,281-282,418-420
+crates/sources/src/youtube/cipher.rs
+  s_52eb5ca02d55d1::t_56d56b91c1bb08 1-358
+crates/sources/src/youtube/config.rs
+  s_52eb5ca02d55d1::t_579b165e6fb31e 73-75,99,110-117,122,127,144-148,175,191-202
+crates/sources/src/youtube/data/clients.json
+  s_52eb5ca02d55d1::t_3864a345a1adce 22-25,38-41
+crates/sources/src/youtube/data/ejs/SHA256SUMS
+  s_52eb5ca02d55d1::t_1fac603243417b 1-3
+crates/sources/src/youtube/data/ejs/yt.solver.core.min.js
+  s_52eb5ca02d55d1::t_2f710809ac1f76 1-78
+crates/sources/src/youtube/data/ejs/yt.solver.lib.min.js
+  s_52eb5ca02d55d1::t_13ac5fe2f6baf4 1-59
+crates/sources/src/youtube/format.rs
+  s_52eb5ca02d55d1::t_010ff642e4298a 5-7,25,74-77,112,122-185,190,206-207,271-286,288,290,297,348-388
+crates/sources/src/youtube/mod.rs
+  s_52eb5ca02d55d1::t_f0e286b482c74d 3,27,142,597
+crates/sources/src/youtube/playback.rs
+  s_52eb5ca02d55d1::t_ce00eb42e28927 1,513,519,746,752-755
+crates/sources/src/youtube/tests.rs
+  s_52eb5ca02d55d1::t_9ee5e432d6858d 40,48,51,84,236-243,247-285
+docs/additions.md
+  s_52eb5ca02d55d1::t_4d6f7283bd5740 82-83
+docs/design.md
+  s_52eb5ca02d55d1::t_7ac1bc2a53dfb8 25,112,161
+docs/inventory/50-youtube.md
+  s_52eb5ca02d55d1::t_e13dcfc7ae2f2a 432-434,606-613
+docs/operations.md
+  s_52eb5ca02d55d1::t_c28d177c476ffb 416-423
+fuzz/Cargo.lock
+  s_52eb5ca02d55d1::t_596640f757473f 82-96,291-301,892-897,1119-1127,1133-1137,1398,1486-1491,1565-1574,1894,2106-2134,2159-2186,2324-2332,2399,2507,2513,2517,2528,2532-2537,2554-2563,2984-3033
+renovate.json
+  s_52eb5ca02d55d1::t_a2e672075eb3ac 158
+tools/image-licenses
+  s_52eb5ca02d55d1::t_f71b55f5117ab6 20
+tools/licenses/ejs.txt
+  s_52eb5ca02d55d1::t_1e16aa14965962 1-47
+tools/licenses/rquickjs-MIT.txt
+  s_52eb5ca02d55d1::t_d124a8889cd645 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d2878611707209a16d7b6ad4f556f55711064c8b",
+  "prompts": {},
+  "sessions": {
+    "s_52eb5ca02d55d1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7794cbcb-58b5-44c2-8c68-8634fc6ff6c6",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "AGASSEAU Alexandre <alexandre.agasseau@youkyi.fr>"
+    }
+  }
+}
