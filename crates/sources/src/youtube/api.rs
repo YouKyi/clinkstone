@@ -86,11 +86,12 @@ impl Session {
     pub fn request(&self, url: &str) -> Result<Request, TrackError> {
         request(url, &self.data.api.agent)
     }
-    pub async fn send(&self, r: Request, live: bool) -> Result<Response, TrackError> {
-        self.client
-            .single(r, live.then(http::Timeouts::default))
-            .await
-            .map_err(connection)
+    pub async fn send(
+        &self,
+        r: Request,
+        time: Option<http::Timeouts>,
+    ) -> Result<Response, TrackError> {
+        self.client.single(r, time).await.map_err(connection)
     }
 
     async fn get(
@@ -103,7 +104,7 @@ impl Session {
             if !allow(&req.url) {
                 return Err(rejected());
             }
-            let res = self.send(req, false).await?;
+            let res = self.send(req, None).await?;
             let Some(url) = res.redirect().map_err(|_| rejected())? else {
                 return Ok((res, first));
             };
@@ -175,7 +176,7 @@ impl Session {
         let fetch = async {
             let mut r = self.request(&api.visitor)?;
             Self::payload(&mut r, self.data.clients["ANDROID"].body(), false)?;
-            let res = self.send(r, false).await?;
+            let res = self.send(r, None).await?;
             res.require_success("youtube visitor id")?;
             res.json(1 << 20)
                 .await?
@@ -331,7 +332,15 @@ impl Session {
             r.headers.insert(AUTHORIZATION, sensitive(token)?);
         }
         Self::payload(&mut r, body, false)?;
-        let res = self.send(r, false).await?;
+        let api = &self.data.api;
+        let time = (url == api.search || url == api.music).then(|| {
+            let usual = self.client.timeouts();
+            http::Timeouts {
+                socket: usual.socket.max(super::SEARCH_WAIT),
+                ..usual
+            }
+        });
+        let res = self.send(r, time).await?;
         if !res.success() {
             let prefix = if context == "player api response" {
                 ""

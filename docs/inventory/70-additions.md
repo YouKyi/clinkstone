@@ -29,6 +29,7 @@ Starting point: `30-sources.md`, SoundCloud section. Here, only the differences.
 | AJO-021 | Up-to-date dependencies | Spring Boot 4.0.10, Tomcat 11.0.30, Java 25, because of known flaws. For us: `cargo deny` on every build. | same file | `unit` |
 | AJO-022 | YouTube plugin | Version `7e11ffa8`, with the iOS and Android VR fixes, shipped in the image. | `Dockerfile` | `50-youtube.md` |
 | AJO-024 | Health check | A `bash` probe with `/dev/tcp` does not work: our image has no shell. It provides `clinkstone healthcheck`. | decision | image trial |
+| AJO-025 | Slow YouTube searches | YouTube takes about 3.5 s to answer a broad search such as `music`. Upstream gives up after 3 s with each client in turn, then fails after about 20 s. Ours waits 6 s for each client, or `socketTimeoutMs` if it is higher, and starts no new client after 12 s. The error log ends with the reason, such as `(network)`. | measured on 2026-12-30 | `slow_searches_are_awaited_within_a_limit` |
 
 ## 3. What the bot expects
 
